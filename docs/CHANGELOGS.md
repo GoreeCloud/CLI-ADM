@@ -61,3 +61,5 @@ Development candidate in PR #2, not a release.
 ## 0.1.0-dev — 2026-12-02 (US local date)
 
 Initial public development source f7ba3fa; native HTTP(S) segmented downloads, hash-checked resume, batch, rate limit, checksums and no-clobber publication. Nine local tests and hosted CI run 47030290634 passed. No Stable release.
+
+December 3 release tooling: separate reproducible development packager and detached SSH signature verifier, with disposable negative tests and native CI qualification. Mesh PR #131 source-owned read-only development contract passed and merged; no native runtime changes, production signing or Stable claim.

@@ -30,3 +30,5 @@ Android ARM64 ADB-shell execution and 55-test hardware qualification passed with
 Official Go SDK v1.9.0 independently verified read-only negotiation, list/call, explicit denied start, continued reads, unchanged queue and redaction on Linux AMD64 for 2025-11-25 and 2026-07-28; no general SDK conformance or Mesh deployment. See qualification/mcp-sdk/.
 
 Independent legacy write-enabled Go SDK v1.9.0 acceptance passed real local TLS loopback transfer, explicit denials before I/O, single-job limit, pause/restart, final SHA-256, digest mismatch refusal, existing-output preservation and persisted queue state. Modern profile remains read-only.
+
+Development packaging: fixed Linux AMD64/ARM64 and Android ARM64 archives, exact source archive, canonical SHA-256 manifest and independently scoped detached signature verification; reproducibility and disposable signing regression passed. See qualification/release/. Mesh source-owned development contract qualified in Mesh PR #131. No real data connector.
