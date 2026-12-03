@@ -1,5 +1,48 @@
 # Changelogs
 
+## 0.6.3-dev — modern MCP wire corrections, local candidate
+
+- Reject the removed modern ping method and accept bounded standardized logLevel values without enabling logging. Legacy ping remains available.
+- 0.6.2-dev passed all 59 physical Android ARM64 ADB-shell regression entries; temporary phone files removed.
+- Source-based review of Mesh synthetic dispatcher found it restricted to fictional status projections, not real CLI queue data; a separate source-owned adapter remains required.
+
+## 0.6.2-dev — MCP hardening, local candidate
+
+- Reject duplicate JSON names and folded aliases at any depth, and bound JSON bytes, nesting and tokens.
+- Accept bounded legacy MCP request metadata without authorization effects.
+- Opt-in restricted stateless MCP 2026-07-28 read-only discovery/list/call profile; reject write-enabled launch and unsupported versions.
+- Four new top-level regression tests (59 entries including subprocess helper). Local qualification only; no external SDK or live Mesh acceptance.
+
+## 0.6.1-dev — Android compatibility patch, local candidate
+
+- Physical OnePlus Nord N200, Android 17 ARM64 non-root ADB qualification identified 16 failing baseline test entries caused by denied hard-link publication.
+- Added Android ARM64 atomic no-overwrite renameat2 fallback, source-directory durability sync and two publication collision tests.
+- Fixed implementation passed 55 top-level tests on the actual phone and Linux AMD64 race testing. No release or persistent phone installation.
+
+## 0.6.0-dev — local candidate
+
+- Added opt-in cross-process cooperative disk-budget leases, crash reclamation and shared CLI/queue/API admission.
+- Added native anonymous FTP and explicit FTPS with TLS control/data, passive peer pinning, bounded transfers and atomic checksum publication.
+- Local 53 top-level test entries (including subprocess helper), static analysis and native builds. Not published or released.
+
+## 0.5.0-dev — local candidate
+
+- Added restricted Metalink v4 inspection and checksum-bound, approved-origin download with ordered mirror failover and declared-size enforcement.
+- Added read-only authenticated WebDAV Depth: 1 discovery and bounded XML validation.
+- Nine additional top-level regression cases (41 total). Local Linux AMD64 execution and ARM64 cross-build passed. Not published or released.
+
+## 0.4.0-dev — local candidate
+
+- Added exact-URL authenticated HTTPS with owner-only JSON credential file, Basic/bearer support, strict redirect refusal, checksum and size requirements.
+- Added explicit ordered HTTPS mirror failover, mandatory expected checksum and independent source recovery directories.
+- Six new regression tests (32 top-level cases total); Basic and bearer exercised separately. Local candidate, no hosted CI or release.
+
+## 0.3.0-dev — local candidate
+
+- Added bounded owner-local JSON-RPC API and handshake-era MCP subset for approved queue jobs.
+- Added active scoped pause/resume, strict destination and job authorization, mandatory write checksum and size cap, same-origin redirect policy and session-level disk admission.
+- Added seven synthetic regression tests (26 total). Not published or released; client and Mesh qualification pending.
+
 ## 0.2.0-dev — 2026-12-02 (US local date)
 
 Development candidate in PR #2, not a release.

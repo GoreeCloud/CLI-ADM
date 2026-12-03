@@ -25,8 +25,12 @@ type options struct {
 	Threads, Retries int
 	Chunk, Rate      int64
 	MaxBytes         int64
+	BudgetDir        string
+	ExactSize        *int64
 	AllowHTTP        bool
 	AutoChunk        bool
+	SameOrigin       bool
+	Credential       *credential
 	Expected         string
 	Timeout          time.Duration
 }
@@ -97,10 +101,24 @@ func newEngine(o options) (*engine, error) {
 	if o.Threads < 1 || o.Threads > 32 || o.Retries < 0 || o.Retries > 10 || o.Chunk < 1<<20 || o.Chunk > 256<<20 || o.Rate < 0 || o.MaxBytes < 0 || o.Timeout <= 0 {
 		return nil, errors.New("invalid transfer limits")
 	}
+	if o.BudgetDir != "" && (o.MaxBytes <= 0 || o.MaxBytes > 64<<30) {
+		return nil, errors.New("budget directory requires explicit max size up to 64 GiB")
+	}
+	if o.ExactSize != nil && (*o.ExactSize < 0 || o.MaxBytes > 0 && *o.ExactSize > o.MaxBytes) {
+		return nil, errors.New("invalid expected file size")
+	}
 	if o.Expected != "" {
 		b, e := hex.DecodeString(o.Expected)
 		if e != nil || len(b) != 32 {
 			return nil, errors.New("expected SHA-256 must be 64 hex characters")
+		}
+	}
+	if o.Credential != nil {
+		if o.AllowHTTP || o.Expected == "" || o.MaxBytes <= 0 {
+			return nil, errors.New("authenticated transfers require HTTPS, trusted SHA-256 and explicit size cap")
+		}
+		if err := o.Credential.validate(o.Credential.URL); err != nil {
+			return nil, err
 		}
 	}
 	tr := &http.Transport{
@@ -111,6 +129,13 @@ func newEngine(o options) (*engine, error) {
 	}
 	c := &http.Client{Transport: tr, Timeout: o.Timeout, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		r.Header.Del("Referer")
+		if o.Credential != nil {
+			return errors.New("authenticated redirects are disabled")
+		}
+		if o.SameOrigin && (r.URL.Scheme != via[0].URL.Scheme || !strings.EqualFold(r.URL.Host, via[0].URL.Host)) {
+			return errors.New("cross-origin redirect blocked by scoped policy")
+		}
+
 		if len(via) >= 10 {
 			return errors.New("redirect limit")
 		}
@@ -135,6 +160,11 @@ func (e *engine) request(ctx context.Context, raw, rg, etag string) (*http.Respo
 	}
 	req.Header.Set("User-Agent", "GoreeCloud-CLI-ADM/"+version)
 	req.Header.Set("Accept-Encoding", "identity")
+	if e.opt.Credential != nil {
+		if err := e.opt.Credential.apply(req); err != nil {
+			return nil, permanent("credential target mismatch")
+		}
+	}
 	if rg != "" {
 		req.Header.Set("Range", rg)
 	}
@@ -185,7 +215,11 @@ func (e *engine) probe(ctx context.Context, raw string) (identity, string, error
 	if e.opt.AutoChunk {
 		chunk = chooseChunk(n)
 	}
-	return identity{digest(raw + "\x00" + final), tag, n, chunk}, final, nil
+	source := digest(raw + "\x00" + final)
+	if e.opt.Credential != nil {
+		source = digest(source + "\x00authenticated\x00" + strings.ToLower(e.opt.Expected))
+	}
+	return identity{source, tag, n, chunk}, final, nil
 }
 func retry(ctx context.Context, n int, fn func() error) error {
 	var err error
@@ -443,6 +477,9 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 		}
 		resetStaged(ctx)
 		setTotal(ctx, res.ContentLength)
+		if e.opt.ExactSize != nil && res.ContentLength >= 0 && res.ContentLength != *e.opt.ExactSize {
+			return permanent("file size does not match manifest")
+		}
 		if e.opt.MaxBytes > 0 && res.ContentLength > e.opt.MaxBytes {
 			return permanent("file exceeds configured maximum")
 		}
@@ -463,6 +500,9 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 			if err != nil {
 				return err
 			}
+			if e.opt.ExactSize != nil && n != *e.opt.ExactSize {
+				return permanent("file size does not match manifest")
+			}
 			if res.ContentLength >= 0 && n != res.ContentLength {
 				return errors.New("stream length mismatch")
 			}
@@ -471,13 +511,26 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 	})
 }
 func (e *engine) download(ctx context.Context, raw, out string) (string, error) {
+	return e.downloadAt(ctx, raw, out, out+".gcadm")
+}
+func (e *engine) downloadAt(ctx context.Context, raw, out, dir string) (string, error) {
+	if e.opt.BudgetDir != "" {
+		if e.opt.BudgetDir == out || withinRoot(e.opt.BudgetDir, out) || withinRoot(out, e.opt.BudgetDir) {
+			return "", errors.New("budget directory overlaps output")
+		}
+		lease, err := reserveDisk(ctx, e.opt.BudgetDir, dir, e.opt.MaxBytes)
+		if err != nil {
+			return "", err
+		}
+		defer lease.Close()
+	}
+
 	if _, err := validateURL(raw, e.opt.AllowHTTP); err != nil {
 		return "", err
 	}
 	if _, err := os.Lstat(out); !os.IsNotExist(err) {
 		return "", errors.New("output already exists or cannot be inspected")
 	}
-	dir := out + ".gcadm"
 	lock, err := safeWork(dir)
 	if err != nil {
 		return "", err
@@ -500,6 +553,9 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 		return "", err
 	}
 	if id.Size > 0 {
+		if e.opt.ExactSize != nil && id.Size != *e.opt.ExactSize {
+			return "", permanent("file size does not match manifest")
+		}
 		if e.opt.MaxBytes > 0 && id.Size > e.opt.MaxBytes {
 			return "", permanent("file exceeds configured maximum")
 		}
@@ -518,6 +574,9 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	return publishAssembled(ctx, dir, out, e.opt.Expected)
+}
+func publishAssembled(ctx context.Context, dir, out, expected string) (string, error) {
 	p := filepath.Join(dir, "assembled")
 	f, err := os.Open(p)
 	if err != nil {
@@ -530,13 +589,14 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 		return "", err
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
-	if e.opt.Expected != "" && !strings.EqualFold(sum, e.opt.Expected) {
+	if expected != "" && !strings.EqualFold(sum, expected) {
 		return "", errors.New("SHA-256 mismatch; output not published")
 	}
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
-	if err = os.Link(p, out); err != nil {
+	moved, err := publishNoReplace(p, out)
+	if err != nil {
 		return "", fmt.Errorf("atomic no-overwrite publish failed: %w", err)
 	}
 	// A durable parent directory entry is required before discarding recovery data.
@@ -546,7 +606,18 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 		parent.Close()
 	}
 	if err != nil {
-		return sum, errors.New("output published but directory sync failed; recovery retained")
+		return sum, errors.New("output published but directory sync failed; inspect output and retained state")
+	}
+	// A rename changes both source and destination directory entries.
+	if moved {
+		source, e := os.Open(dir)
+		if e == nil {
+			e = source.Sync()
+			source.Close()
+		}
+		if e != nil {
+			return sum, errors.New("output published but source directory sync failed; inspect output and retained state")
+		}
 	}
 	if err = cleanupWork(dir); err != nil {
 		return sum, errors.New("output published; recovery cleanup failed")

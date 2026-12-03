@@ -3,3 +3,6 @@
 *.gcadm/
 *.part
 .env
+
+/gc-adm-arm64
+*.gcmirrors/

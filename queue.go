@@ -104,7 +104,7 @@ func queueOutputOK(dir, out string) bool {
 			return false
 		}
 	}
-	return !strings.HasSuffix(out, ".gcadm") && filepath.Base(out) != "." && filepath.Base(out) != "/"
+	return !strings.HasSuffix(out, ".gcadm") && !strings.HasSuffix(out, ".gcmirrors") && filepath.Base(out) != "." && filepath.Base(out) != "/"
 }
 func queueHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: gc-adm queue --state PRIVATE_DIR add --out FILE [--priority 0-9] [--sha256 HEX] HTTPS_URL")
@@ -261,6 +261,7 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 		f.SetOutput(logs)
 		jobs := f.Int("jobs", 2, "simultaneous files (1-16)")
 		threads := f.Int("threads", 8, "range workers (1-32)")
+		budget := f.String("budget-dir", "", "existing private shared disk budget directory")
 		maxMiB := f.Int64("max-mib", 0, "maximum file MiB (0 unlimited)")
 		progress := f.Bool("progress", false, "print live progress")
 		if err := f.Parse(a[1:]); err != nil {
@@ -272,7 +273,22 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 		if f.NArg() != 0 || *jobs < 1 || *jobs > 16 || *threads < 1 || *threads > 32 || *jobs**threads > 128 || *maxMiB < 0 || *maxMiB > 1<<40 {
 			return 2
 		}
-		return executeQueue(ctx, dir, &q, *jobs, *threads, *maxMiB<<20, *progress, out, logs, newEngine)
+		budgetPath := ""
+		if *budget != "" {
+			if *maxMiB < 1 || *maxMiB > 65536 {
+				return 2
+			}
+			budgetPath, err = filepath.Abs(*budget)
+			if err != nil {
+				return 2
+			}
+		}
+		if budgetPath != "" && (budgetPath == dir || withinRoot(dir, budgetPath) || withinRoot(budgetPath, dir)) {
+			fmt.Fprintln(logs, "Budget directory overlaps queue state")
+			return 2
+		}
+		factory := func(o options) (*engine, error) { o.BudgetDir = budgetPath; return newEngine(o) }
+		return executeQueue(ctx, dir, &q, *jobs, *threads, *maxMiB<<20, *progress, out, logs, factory)
 	default:
 		queueHelp(logs)
 		return 2
