@@ -70,3 +70,5 @@ This is not Stable. Native Linux filesystems with hard-link, flock and directory
 4. MIPS: GoreeCloud UI terminal accessibility and verified design conventions; Mesh scoped integration; Identity authorization before any remote API; GoreeShield privacy controls and Wardveil verified security scanning hooks. No integration is claimed until tested.
 
 See SECURITY.md for threat boundaries. Report issues without private URLs or credentials.
+
+Project records: [changelogs](docs/CHANGELOGS.md), [implemented features](docs/IMPLEMENTED%20FEATURES.md), [planned features](docs/PLANNED%20FEATURES.md), [roadmap](docs/ROADMAP.md), [competitive objectives](docs/COMPETITIVE-OBJECTIVES.md), and [integrations](docs/INTEGRATIONS.md).
