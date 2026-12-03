@@ -25,3 +25,5 @@ December 3: official SDK legacy write acceptance passed disposable loopback TLS,
 December 3: Mesh #131 at 510488a passed exact-head/post-merge CI against CLI-ADM 6221190 and now has required cli-adm-go-contract check; local synthetic permission gates do not confer production MIPS. Development packaging and detached signature verification passed reproducibility and disposable signing negatives. Production signer lifecycle, installation, real-provider/native ARM64 and Stable gates remain.
 
 December 3: private signed development installer and signer overlap/withdrawal fixture passed against two protected source snapshots of 0.6.3-dev. Production signing and installation approval, real provider/native ARM64, MIPS and Stable remain open.
+
+December 3: add native Linux ARM64 hosted qualification, preserving AMD64 CI and previous source-pinned rollback fixture. Verify both exact-head jobs and post-merge evidence; then make the new native job required. No Stable claim.

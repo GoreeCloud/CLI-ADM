@@ -65,3 +65,5 @@ Initial public development source f7ba3fa; native HTTP(S) segmented downloads, h
 December 3 release tooling: separate reproducible development packager and detached SSH signature verifier, with disposable negative tests and native CI qualification. Mesh PR #131 source-owned read-only development contract passed and merged; no native runtime changes, production signing or Stable claim.
 
 December 3: development-only private Linux installer and signed rollback/rotation fixture passed against protected source 4e57ace and prior 6221190, both 0.6.3-dev; required CI extended. No native runtime, real signing authority or default install change.
+
+December 3: added native hosted Linux ARM64 qualification job (architecture assertions, race suite, native execution and reproducibility, disposable signed install/rollback). Hosted acceptance must be verified; native runtime unchanged.

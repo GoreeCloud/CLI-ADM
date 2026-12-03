@@ -34,3 +34,5 @@ Independent legacy write-enabled Go SDK v1.9.0 acceptance passed real local TLS 
 Development packaging: fixed Linux AMD64/ARM64 and Android ARM64 archives, exact source archive, canonical SHA-256 manifest and independently scoped detached signature verification; reproducibility and disposable signing regression passed. See qualification/release/. Mesh source-owned development contract qualified in Mesh PR #131. No real data connector.
 
 Private signed install fixture: exact verified bytes, bounded archive member/architecture checks, owner-only prefix, lock, expected-current compare-and-swap, retained release integrity, explicit reverified rollback, signer withdrawal refusal and deactivation. Linux AMD64 local pass; no installed production version.
+
+Native ARM64 qualification workflow: ubuntu-24.04-arm, Linux/aarch64/Go host and target assertions, dependency-free build, race tests, native executable/version and reproducibility, integrated disposable package/installation fixture. Hosted status read live.

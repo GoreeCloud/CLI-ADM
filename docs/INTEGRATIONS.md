@@ -31,3 +31,5 @@ Independent legacy SDK write qualification: actual 0.6.3-dev binary under networ
 Mesh development milestone: [Mesh PR #131](https://github.com/GoreeCloud/mesh/pull/131), main 510488adaac6a7aa952ebfc89408bc5d7f2d53b7, pinned actual CLI-ADM 6221190, native API and modern MCP read-only disposable queue, four local gates and minimal state/time projection. All hosted checks passed; new required source-contract check. No production data/Identity/GoreeShield/Wardveil authorization. Separate release packager uses trusted local Git/Go/Python/OpenSSH only, not native runtime dependencies.
 
 Private installation tooling uses existing Go development package, Python standard library, Linux filesystem/lock and OpenSSH signature verifier. No runtime dependencies or remote integration. Proposed owner signing trust lifecycle documented, not provisioned.
+
+Native hosted ARM64 qualification uses GitHub standard ubuntu-24.04-arm, pinned existing checkout, read-only permissions, no retained checkout credentials, no downloaded Go modules or production signing credentials. Native ARM64 execution and private installation fixture; no host deployment.

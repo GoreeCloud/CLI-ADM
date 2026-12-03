@@ -20,3 +20,5 @@ Legacy SDK controlled-write fixture adds measured local transfer lifecycle accep
 Reproducible development package and scoped manifest-signature fixture provide measured local distribution integrity evidence; no production update ecosystem, signed Stable release or competitor parity claim.
 
 Measured private development activation, rollback, signer withdrawal and deactivation fixture; no production installer, automatic update or competitor parity claim.
+
+Native ARM64 CI provides a separate measured runtime qualification gate, not an emulator-only build or a platform-parity claim.
