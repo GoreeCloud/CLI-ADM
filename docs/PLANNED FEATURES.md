@@ -19,3 +19,5 @@ Metalink and WebDAV restricted subsets now exist locally. Remaining: real provid
 Android ARM64 non-root CLI qualification passed in an isolated ADB shell. Remaining: app sandbox and storage integration if Android app packaging is requested, and native Linux ARM64 qualification.
 
 Remaining release gates: owner-managed production signing identity with independent trust, provenance/notice and SBOM review, installation/removal and rollback, real-provider/native Linux ARM64 qualification and applicable MIPS. The development package and signature fixtures are implemented; no production trust established.
+
+Private signed installation and disposable key rotation/rollback fixture passed. Remaining: actual owner identity and trust distribution/recovery, default installation acceptance, native ARM64, power-loss recovery, production Mesh/MIPS and Stable gates.

@@ -137,7 +137,9 @@ def build(ref, output):
     print("UNSIGNED development packages built; detached owner signature required")
 
 
-def verify(directory, allowed_signers, principal, expected_ref):
+def verify(directory, allowed_signers, principal, expected_ref, selected_target=None):
+    if selected_target is not None and selected_target not in TARGETS:
+        raise ValueError("unsupported target")
     if not re.fullmatch(r"[0-9a-f]{40}", expected_ref):
         raise ValueError("expected source commit required")
     if not re.fullmatch(r"[A-Za-z0-9._@-]{1,128}", principal):
@@ -172,6 +174,8 @@ def verify(directory, allowed_signers, principal, expected_ref):
     names = version_names(obj["version"])
     if not isinstance(obj["files"], dict) or set(obj["files"]) != set(names):
         raise ValueError("unexpected artifact names")
+    selected_name = names[TARGETS.index(selected_target)] if selected_target else None
+    selected = None
     for name in names:
         rec = obj["files"][name]
         if not isinstance(rec, dict) or set(rec) != {"sha256", "bytes"} or type(rec["bytes"]) is not int:
@@ -179,7 +183,10 @@ def verify(directory, allowed_signers, principal, expected_ref):
         data = bounded(root / name)
         if rec != {"sha256": digest(data), "bytes": len(data)}:
             raise ValueError("artifact integrity mismatch")
+        if name == selected_name:
+            selected = data
     print("PASS signature, expected source commit, development channel and all four package hashes")
+    return obj, selected
 
 
 def main():

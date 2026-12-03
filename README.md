@@ -176,3 +176,5 @@ The independent SDK fixture also passed legacy 2025-11-25 write-enabled local st
 ## Development release packages
 
 See [offline package and signature qualification](qualification/release/README.md). Reproducible native Linux AMD64/ARM64 and Android ARM64 CLI archives, exact-source archive and canonical signed manifest are now supported by a separate development packaging tool. Local disposable signature/negative tests passed; no production signer, default installation, APK or Stable release. Mesh PR #131 also passed actual-source read-only development qualification (Mesh 510488a; CLI-ADM 6221190), not production MIPS.
+
+Private signed development installation tooling and proposed owner signing lifecycle: see [installation qualification](qualification/release/INSTALL.md). Isolated Linux AMD64 installation, explicit source-pinned upgrade/rollback, retired-signer denial and deactivation passed. No production signing identity or default install.
