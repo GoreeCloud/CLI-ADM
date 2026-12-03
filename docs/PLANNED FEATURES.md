@@ -4,7 +4,7 @@ These are unimplemented or incomplete, not release promises.
 
 | Priority | Capability | Acceptance |
 | --- | --- | --- |
-| P0 | Mesh and MCP interoperability | Official Go SDK v1.9.0 read-only stdio passed for both protocol revisions; qualify write-enabled SDK interoperability, other clients, source-pinned Mesh and production identity. |
+| P0 | Mesh and MCP interoperability | Official Go SDK v1.9.0 read-only stdio passed for both protocol revisions; legacy write-enabled SDK acceptance also passed; qualify other clients, source-pinned Mesh and production identity. Modern writes not enabled. |
 | P0 | Resource and recovery hardening | Cooperative cross-process admission and abrupt-kill lease recovery implemented locally; qualify low-disk fault injection, durable receipts and physical/quota-aware admission. |
 | P1 | Active scheduling | Per-job pause/resume is implemented in scoped candidate; add active reorder, scheduled starts and bounded retry policies; no lost or duplicated jobs after restart. |
 | P1 | Authenticated HTTPS and mirrors | Local exact-URL Basic/bearer and ordered checksum-bound failover implemented; qualify real services, vault and adaptive ranking. |

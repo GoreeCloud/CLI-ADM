@@ -12,7 +12,7 @@ The nested Go module pins SDK test dependencies only; the parent executable rema
 
 Prerequisites: reviewed Go 1.27 toolchain, Bubblewrap (user/network namespaces available), trusted Linux system libraries, known SHA-256 for a reviewed CLI-ADM Linux AMD64 executable, and a separate checksum-verified module cache prepared from this module's go.mod and go.sum. Do not use a global production credential environment. Fetching missing modules must be a separate, explicit preparation step; use the official Go proxy/checksum database and review retrieved source/dependencies before running. Do not run generators or upstream tests as part of this fixture.
 
-Copy only main.go, go.mod, go.sum and the verified CLI binary (named gc-adm) into a fresh owner-only scratch directory. Set WORK to that absolute directory, MODULES to the absolute reviewed module cache, CACHE to a fresh private compilation cache, and GOROOT to the verified toolchain directory. The following Linux command uses no host home, network, inherited environment or agent sockets. The binary path inside the sandbox is fixed to /work/gc-adm.
+Copy only main.go, write.go, go.mod, go.sum and the verified CLI binary (named gc-adm) into a fresh owner-only scratch directory. Set WORK to that absolute directory, MODULES to the absolute reviewed module cache, CACHE to a fresh private compilation cache, and GOROOT to the verified toolchain directory. The following Linux command uses no host home, network, inherited environment or agent sockets. The binary path inside the sandbox is fixed to /work/gc-adm.
 
 ```sh
 bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
@@ -28,8 +28,12 @@ bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
     if grep -qx golang.org/x/sys/windows imported-packages.txt; then exit 1; fi
     go build -mod=readonly -trimpath -o sdk-fixture .
     go version -m sdk-fixture
-    timeout 35s ./sdk-fixture
+    timeout 65s ./sdk-fixture
   '
 ```
 
-Expect two PASS lines and SDK_READONLY_INTEROP_PASS. Check actual negotiated version, one allowed tool, one approved job, redaction, explicit denied start, continued reads and byte-identical queue, no output writes. Any mismatch blocks this qualification; retain sanitized evidence and discard scratch files. No root, production queue, network listener or persistent installation required. Not a proof of full MCP conformance, write-enabled SDK sessions, official external app support, authenticated remote Identity, live Mesh, or full MIPS acceptance.
+Expect both read-only PASS lines, SDK_READONLY_INTEROP_PASS, legacy write PASS and SDK_WRITE_INTEROP_PASS. Check actual negotiated version, one allowed tool, one approved job, redaction, explicit denied start, continued reads and byte-identical queue, no output writes. Any mismatch blocks this qualification; retain sanitized evidence and discard scratch files. No root, production queue, network listener or persistent installation required. Not a proof of full MCP conformance, modern write support, official external app support, authenticated remote Identity, live Mesh, or full MIPS acceptance.
+
+## Legacy write-enabled acceptance
+
+December 3: the extended fixture launches the same verified binary with explicit owner-local write opt-in, a 1 MiB cap, one active job, two workers and exact approved IDs. A private TLS server runs only on the sandbox loopback interface; trust is injected into the child process using its disposable certificate file, never the host trust store. The first approved request waits for cancellation, then restart retrieves known bytes. Tests require deny-before-I/O for excluded IDs, existing destination and invalid arguments; duplicate/concurrent admission refusal; pause then restart; correct SHA-256 and completed file bytes; wrong-digest failure with no published output; pre-existing bytes unchanged; durable queue states on close. The fixture uses no production endpoints or credentials. Network namespace isolation permits disposable loopback, not external networking. This proves local legacy SDK write acceptance, not remote auth, modern write support or live Mesh.

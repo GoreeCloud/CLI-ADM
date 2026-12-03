@@ -14,3 +14,5 @@ Comparison targets for future measured evaluation: aria2 (multi-protocol CLI), c
 Current gap: no published comparative throughput measurements, multi-protocol parity, remote integration or Stable release. Local scoped legacy and restricted modern read-only MCP qualification is not evidence of third-party client interoperability.
 
 Independent read-only official Go SDK interoperability is now measured for two MCP revisions, not evidence of full protocol conformance or competitor parity.
+
+Legacy SDK controlled-write fixture adds measured local transfer lifecycle acceptance; remote service integration and competitor benchmarking remain unqualified.

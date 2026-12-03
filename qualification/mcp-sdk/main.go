@@ -93,4 +93,5 @@ func main() {
 	must(err)
 	check(len(entries) == 0, "fixture output changed")
 	fmt.Println("SDK_READONLY_INTEROP_PASS")
+	writeFixture()
 }

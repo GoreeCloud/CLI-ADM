@@ -25,3 +25,5 @@ JSON request, credential and active-budget decoders reject duplicate keys (inclu
 Modern logLevel is syntax-validated and discarded; it cannot enable telemetry, notifications, authorization, or private output.
 
 The independent qualification/mcp-sdk module is not a CLI runtime dependency. Keep it in a network-disabled isolated fixture with verified binary, pinned reviewed module cache and no private data. The Go SDK v1.9.0 graph has a Windows-specific x/sys advisory (GO-2026-5024); affected package was not in the Linux build. Recheck advisories, licenses and imports before running or upgrading; no Windows or redistribution acceptance.
+
+Write SDK fixture uses sandbox-only loopback TLS and a per-child disposable certificate trust file, no host trust changes. Exact approved IDs, cap and digest remain mandatory. The modern profile stays read-only.

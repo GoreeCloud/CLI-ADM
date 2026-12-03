@@ -19,3 +19,5 @@ Phase 4 update: 0.5.0-dev local candidate adds bounded Metalink v4 and WebDAV di
 0.6.2-dev physical Android regression 59/59 confirmed; 0.6.3-dev modern wire correction candidate. Source-owned Mesh adapter and official SDK interoperability remain open.
 
 0.6.3-dev protected main 33459e5: PR #3 and post-merge CI passed, 60 Linux and physical Android entries passed. Independent official Go SDK v1.9.0 read-only stdio passed both selected versions in a network-disabled Linux sandbox. Test fixture pinned in separate module; write-enabled SDK, source-owned Mesh, MIPS, real providers and signed distribution remain open.
+
+December 3: official SDK legacy write acceptance passed disposable loopback TLS, scope, admission, pause/restart, checksum and persisted-state gates; both read-only revisions re-passed. Remaining P0: source-owned Mesh/MIPS, release signing and distribution. No native runtime changes.
