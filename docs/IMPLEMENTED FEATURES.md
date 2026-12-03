@@ -28,3 +28,5 @@ Android ARM64 ADB-shell execution and 55-test hardware qualification passed with
 0.6.2-dev: physical Android 59-entry regression pass confirmed. 0.6.3-dev removes modern ping and validates non-authoritative logLevel.
 
 Official Go SDK v1.9.0 independently verified read-only negotiation, list/call, explicit denied start, continued reads, unchanged queue and redaction on Linux AMD64 for 2025-11-25 and 2026-07-28; no general SDK conformance or Mesh deployment. See qualification/mcp-sdk/.
+
+Independent legacy write-enabled Go SDK v1.9.0 acceptance passed real local TLS loopback transfer, explicit denials before I/O, single-job limit, pause/restart, final SHA-256, digest mismatch refusal, existing-output preservation and persisted queue state. Modern profile remains read-only.

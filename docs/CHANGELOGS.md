@@ -2,6 +2,8 @@
 
 ## 0.6.3-dev — modern MCP wire corrections, protected development preview
 
+- Extended independent Go SDK v1.9.0 qualification to the legacy write-enabled stdio profile using isolated TLS loopback; pause/restart, checksum, scope, no-overwrite and durable outcomes passed. No native runtime changes.
+
 - December 3: protected PR #3 merged as 33459e5; candidate and merged source trees match, required PR and post-merge CI passed.
 - Independent official Go SDK v1.9.0 read-only stdio acceptance passed for protocol revisions 2025-11-25 and 2026-07-28, including explicit denied start, subsequent read, private-field exclusion and byte-identical queue. Retained independent nested qualification module; no native runtime dependency or new executable release.
 
