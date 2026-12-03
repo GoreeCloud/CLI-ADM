@@ -1,6 +1,6 @@
 # Implemented features
 
-0.6.2-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
+0.6.3-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
 
 | Capability | Evidence and limits |
 | --- | --- |
@@ -24,3 +24,5 @@ Cross-process cooperative disk budget verified with a real child process and abr
 Android ARM64 ADB-shell execution and 55-test hardware qualification passed with the atomic no-overwrite publication fallback. Android application packaging and shared-storage acceptance remain unqualified.
 
 0.6.2-dev local: strict JSON ambiguity/complexity checks, bounded legacy MCP metadata, and opt-in restricted stateless modern read-only MCP profile. 59 top-level test entries passed with Linux race detection.
+
+0.6.2-dev: physical Android 59-entry regression pass confirmed. 0.6.3-dev removes modern ping and validates non-authoritative logLevel.

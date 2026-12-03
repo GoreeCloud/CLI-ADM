@@ -21,3 +21,5 @@ Cooperative budgets use an explicit same-filesystem owner-only directory, valida
 Android ARM64 atomic publication uses renameat2(RENAME_NOREPLACE) only when hard linking is unavailable or denied. Existing outputs are never overwritten; unsupported no-replace rename fails closed. A successful fallback moves the verified assembly, so a subsequent directory-sync failure requires inspecting the possible output and remaining recovery state. No Android security settings or root privileges are required for the tested ADB shell.
 
 JSON request, credential and active-budget decoders reject duplicate keys (including case-fold-equivalent aliases), invalid UTF-8, trailing values and excessive input complexity. MCP metadata is bounded and non-authoritative. The opt-in 2026-07-28 profile is read-only and retains explicit owner-launch job IDs and root scope; it does not authenticate a client identity or grant remote access. Legacy writes remain separately opt-in and checksum-bound.
+
+Modern logLevel is syntax-validated and discarded; it cannot enable telemetry, notifications, authorization, or private output.

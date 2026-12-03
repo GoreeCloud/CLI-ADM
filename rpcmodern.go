@@ -45,8 +45,20 @@ func modernDispatch(s *scopedSession, r rpcRequest) (any, *rpcError) {
 	if token, ok := meta["progressToken"]; ok && !validID(token) {
 		return bad()
 	}
+	if raw, ok := meta["io.modelcontextprotocol/logLevel"]; ok {
+		var level string
+		if json.Unmarshal(raw, &level) != nil {
+			return bad()
+		}
+		switch level {
+		case "debug", "info", "notice", "warning", "error", "critical", "alert", "emergency":
+			// Validate the deprecated logging preference without enabling logging.
+		default:
+			return bad()
+		}
+	}
 	for k := range meta {
-		if strings.HasPrefix(strings.ToLower(k), "io.modelcontextprotocol/") && k != "io.modelcontextprotocol/protocolVersion" && k != "io.modelcontextprotocol/clientCapabilities" && k != "io.modelcontextprotocol/clientInfo" {
+		if strings.HasPrefix(strings.ToLower(k), "io.modelcontextprotocol/") && k != "io.modelcontextprotocol/protocolVersion" && k != "io.modelcontextprotocol/clientCapabilities" && k != "io.modelcontextprotocol/clientInfo" && k != "io.modelcontextprotocol/logLevel" {
 			return bad()
 		}
 	}
@@ -71,15 +83,13 @@ func modernDispatch(s *scopedSession, r rpcRequest) (any, *rpcError) {
 		"_meta":      map[string]any{"io.modelcontextprotocol/serverInfo": map[string]string{"name": "goreecloud-cli-adm", "version": version}},
 	}
 	switch r.Method {
-	case "server/discover", "ping":
+	case "server/discover":
 		if p.Name != "" || len(p.Arguments) > 0 || p.Cursor != "" {
 			return bad()
 		}
-		if r.Method == "server/discover" {
-			result["supportedVersions"] = []string{modernMCPVersion}
-			result["capabilities"] = map[string]any{"tools": map[string]any{}}
-			result["instructions"] = "Read-only status of explicitly launch-approved queue jobs."
-		}
+		result["supportedVersions"] = []string{modernMCPVersion}
+		result["capabilities"] = map[string]any{"tools": map[string]any{}}
+		result["instructions"] = "Read-only status of explicitly launch-approved queue jobs."
 	case "tools/list":
 		if p.Name != "" || len(p.Arguments) > 0 || p.Cursor != "" {
 			return bad()

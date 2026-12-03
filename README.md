@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.6.2-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -163,6 +163,6 @@ An Android-targeted CLI binary (not an APK) was compiled with Go 1.27.4, GOOS=an
 
 ## Modern MCP read-only qualification
 
-`gc-adm mcp --modern-readonly --state ./private-queue --root ./downloads --allow-id 1` selects the restricted 2026-07-28 stdio profile; it is incompatible with --allow-start. Supports server/discover, ping, tools/list and adm_list through tools/call. Every request independently validates protocol-version and client-capabilities metadata, with optional bounded clientInfo; replies use complete result envelopes and serverInfo metadata. Client metadata never chooses scope. Unsupported protocol versions receive a bounded version error. No subscriptions, extensions, multi-round-trip input, write tools, pagination, HTTP or SDK conformance claim. The legacy handshake profile remains default. See the [official specification](https://modelcontextprotocol.io/specification/2026-07-28/basic).
+`gc-adm mcp --modern-readonly --state ./private-queue --root ./downloads --allow-id 1` selects the restricted 2026-07-28 stdio profile; it is incompatible with --allow-start. Supports server/discover, tools/list and adm_list through tools/call. The removed modern ping method is rejected (legacy ping remains supported). Optional standardized logLevel metadata is validated but ignored; no logging notifications are enabled. Every request independently validates protocol-version and client-capabilities metadata, with optional bounded clientInfo; replies use complete result envelopes and serverInfo metadata. Client metadata never chooses scope. Unsupported protocol versions receive a bounded version error. No subscriptions, extensions, multi-round-trip input, write tools, pagination, HTTP or SDK conformance claim. The legacy handshake profile remains default. See the [official specification](https://modelcontextprotocol.io/specification/2026-07-28/basic).
 
 Strict JSON input validation rejects duplicate keys including escaped and case-fold-equivalent forms at any depth, invalid UTF-8, trailing values, frames over 64 KiB and excessive nesting/tokens. Legacy MCP params._meta is bounded to 4 KiB, checked for a valid progress token if present, and discarded rather than logged, forwarded or used for authorization. Modern reserved metadata is not interpreted as legacy authorization.

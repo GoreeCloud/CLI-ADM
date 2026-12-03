@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.6.2-dev"
+const version = "0.6.3-dev"
 
 type job struct{ raw, out string }
 type result struct {

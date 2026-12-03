@@ -124,7 +124,7 @@ func TestModernReadOnlyStatelessProfile(t *testing.T) {
 	if len(r) != 11 {
 		t.Fatal(out.String())
 	}
-	for _, i := range []int{0, 1, 2, 3, 9} {
+	for _, i := range []int{0, 1, 2, 3} {
 		if r[i].Error != nil {
 			t.Fatal(out.String())
 		}
@@ -133,7 +133,7 @@ func TestModernReadOnlyStatelessProfile(t *testing.T) {
 			t.Fatal(out.String())
 		}
 	}
-	for _, i := range []int{4, 5, 6, 7, 8, 10} {
+	for _, i := range []int{4, 5, 6, 7, 8, 9, 10} {
 		if r[i].Error == nil {
 			t.Fatal(out.String())
 		}
@@ -156,5 +156,45 @@ func TestModernLaunchRefusesWrite(t *testing.T) {
 	}
 	if code := runScoped(context.Background(), []string{"--modern-readonly", "--state", "unused", "--root", "unused", "--allow-id", "1"}, false, strings.NewReader(""), &out, &logs); code != 2 {
 		t.Fatal(code)
+	}
+}
+
+func TestModernLogLevelAndRemovedPing(t *testing.T) {
+	s, _, _ := testScoped(t, "https://example.org/private/file", false, []int{1}, 1, newEngine)
+	req := func(id, method, level string) string {
+		return strings.Replace(modernFrame(method, "", id), `"io.modelcontextprotocol/clientCapabilities":{}`, `"io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/logLevel":`+level, 1)
+	}
+	frames := []string{
+		req("1", "server/discover", `"warning"`),
+		req("2", "tools/list", `"debug"`),
+		req("3", "tools/list", `"verbose"`),
+		req("4", "tools/list", `null`),
+		req("5", "tools/list", `true`),
+		req("6", "ping", `"info"`),
+		req("7", "tools/list", `"emergency"`),
+	}
+	var out bytes.Buffer
+	if err := serveScopedProfile(context.Background(), s, true, true, strings.NewReader(strings.Join(frames, "\n")), &out); err != nil {
+		t.Fatal(err)
+	}
+	r := decodeResponses(t, out.String())
+	if len(r) != 7 {
+		t.Fatal(out.String())
+	}
+	for _, i := range []int{0, 1, 6} {
+		if r[i].Error != nil {
+			t.Fatal(out.String())
+		}
+	}
+	for _, i := range []int{2, 3, 4} {
+		if r[i].Error == nil || r[i].Error.Code != -32602 {
+			t.Fatal(out.String())
+		}
+	}
+	if r[5].Error == nil || r[5].Error.Code != -32601 {
+		t.Fatal(out.String())
+	}
+	if strings.Contains(out.String(), "warning") || strings.Contains(out.String(), "debug") || strings.Contains(out.String(), "example.org") {
+		t.Fatal("metadata leaked")
 	}
 }

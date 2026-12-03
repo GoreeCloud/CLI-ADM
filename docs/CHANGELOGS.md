@@ -1,5 +1,11 @@
 # Changelogs
 
+## 0.6.3-dev — modern MCP wire corrections, local candidate
+
+- Reject the removed modern ping method and accept bounded standardized logLevel values without enabling logging. Legacy ping remains available.
+- 0.6.2-dev passed all 59 physical Android ARM64 ADB-shell regression entries; temporary phone files removed.
+- Source-based review of Mesh synthetic dispatcher found it restricted to fictional status projections, not real CLI queue data; a separate source-owned adapter remains required.
+
 ## 0.6.2-dev — MCP hardening, local candidate
 
 - Reject duplicate JSON names and folded aliases at any depth, and bound JSON bytes, nesting and tokens.

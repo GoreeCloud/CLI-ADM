@@ -21,3 +21,5 @@ Native anonymous FTP and explicit FTPS (RFC 4217 TLS protection and RFC 2428 EPS
 Android-specific ARM64 CLI execution: verified on physical Android 17 in a non-root ADB shell, using standard Go and Linux kernel no-replace rename fallback. This is not an Android app or an installed service.
 
 Modern protocol reference: [2026-07-28 base](https://modelcontextprotocol.io/specification/2026-07-28/basic), [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) and [version negotiation](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning). Restricted owner-local profile only; no production integration or Identity assurance.
+
+Source review: Mesh synthetic stateless dispatcher is restricted to mesh__*__status_read synthetic names and canonical fictional status results. Do not feed real CLI queue rows into that synthetic bridge; a separate owner-approved, pinned adapter and privacy projection are required. The July 2026 base specification defines logLevel as optional; CLI-ADM validates its enumeration without logging, and rejects removed modern ping. Legacy ping remains available.

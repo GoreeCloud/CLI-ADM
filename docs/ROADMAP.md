@@ -15,3 +15,5 @@ Phase 4 update: 0.5.0-dev local candidate adds bounded Metalink v4 and WebDAV di
 0.6.1-dev: physical Android ARM64 CLI qualification and no-overwrite publication fix. Protected main and Stable remain unchanged.
 
 0.6.2-dev: local strict JSON hardening and restricted stateless read-only MCP 2026-07-28 profile; 59 Linux test entries passed. Official SDK, source-pinned Mesh and hosted CI qualification pending.
+
+0.6.2-dev physical Android regression 59/59 confirmed; 0.6.3-dev modern wire correction candidate. Source-owned Mesh adapter and official SDK interoperability remain open.
