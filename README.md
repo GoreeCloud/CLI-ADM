@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.5.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.6.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -108,6 +108,29 @@ gc-adm dav list --credential-file ./private-credential.json https://example.org/
 
 The RFC 4918 subset sends one PROPFIND with Depth: 1 and requests resource type, size, last modified and ETag. It returns JSON for direct children with successful resource-type properties, not the collection itself. Credentials must exactly match the query-free collection URL; redirects, cross-origin paths, traversal, ambiguous encoded path separators and deeper descendants are refused. XML is bounded to 1 MiB, 32 levels and 50,000 tokens; DTDs and external entities are not supported. Discovery does not download files or mutate the server. Obtain an independent file checksum and separately authorize an exact file URL for authenticated GET. No live provider qualification, recursive listing, writes, or full WebDAV interoperability is claimed.
 
+## Cooperative cross-process disk budgets
+
+Create an empty owner-only directory on the same filesystem as the output (one shared directory per cooperating owner/filesystem). Use the same directory in direct, queue, mirror, Metalink, FTP and write-enabled API/MCP commands.
+
+```sh
+mkdir -m 700 ./download-budget
+gc-adm get --budget-dir ./download-budget --max-mib 1024 --out file.iso https://example.org/file.iso
+gc-adm queue --state ./private-queue run --jobs 4 --max-mib 1024 --budget-dir ./download-budget
+```
+
+The cap must be explicit and at most 64 GiB. Admission checks live leases under an exclusive short-lived directory lock; each active transfer holds an independent kernel lock. Reservations conservatively cover twice the maximum payload plus metadata, and expired leases are reclaimed on the next admission, including after process death. The private budget directory stores only byte counts, not URLs or credentials. Unknown entries or malformed active leases fail closed. Do not share the directory with unrelated applications or remove it while active.
+
+This is a cooperative advisory admission mechanism, not physical allocation or a system-wide filesystem quota. Only processes using the same directory participate; current staged data and active reservations may be conservatively double-counted. Noncooperating writers, quota changes, retained failed mirror data and filesystem exhaustion remain possible. No production budget directory has been installed.
+
+## Native anonymous FTP and explicit FTPS
+
+```sh
+gc-adm ftp get --out file.iso --sha256 EXPECTED_SHA256 --max-mib 1024 --progress ftp://example.org/pub/file.iso
+gc-adm ftp get --allow-plaintext --out file.iso --sha256 EXPECTED_SHA256 --max-mib 1024 ftp://example.org/pub/file.iso
+```
+
+The default requires explicit FTP-over-TLS on the control channel and private TLS on the data channel, with system certificate and hostname validation, TLS 1.2 or later, and no automatic downgrade. Only anonymous binary file retrieval via EPSV is implemented. The data connection uses the existing control peer address, not an arbitrary server-supplied address. Cleartext anonymous FTP requires the explicit --allow-plaintext switch. Both require an independently trusted SHA-256, explicit destination and maximum size. The adapter reuses atomic no-overwrite publication. An interrupted transfer restarts; FTP resume, segmented FTP, implicit FTPS, authenticated FTP accounts, active-mode FTP, directory listing and SFTP are not supported. Local synthetic TLS fixture qualification only.
+
 ## Current capabilities
 
 - Concurrent HTTP byte-range workers (1–32 per file) and multi-file jobs (1–16; product capped at 128).
@@ -125,8 +148,8 @@ This is not Stable. Native Linux filesystems with hard-link, flock and directory
 
 ## Planned
 
-1. Active priority reordering, durable scheduling, cross-process disk reservations, adaptive throughput tuning, modern MCP protocol and client interoperability, scoped Mesh integration.
-2. Adaptive mirror ranking, scoped credential integration, FTP/FTPS/SFTP, broader WebDAV interoperability, broader Metalink coverage, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
+1. Active priority reordering, durable scheduling, broader resource reservation and fault injection, adaptive throughput tuning, modern MCP protocol and client interoperability, scoped Mesh integration.
+2. Adaptive mirror ranking, scoped credential integration, authenticated FTP/FTPS, resume and SFTP, broader WebDAV interoperability, broader Metalink coverage, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
 3. Signed releases, SBOM/provenance, Linux amd64/arm64 installation qualification, packaging and further filesystem/fault-injection tests.
 4. MIPS: GoreeCloud UI terminal accessibility and verified design conventions; Mesh scoped integration; Identity authorization before any remote API; GoreeShield privacy controls and Wardveil verified security scanning hooks. No integration is claimed until tested.
 

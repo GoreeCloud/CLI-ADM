@@ -1,5 +1,11 @@
 # Changelogs
 
+## 0.6.0-dev — local candidate
+
+- Added opt-in cross-process cooperative disk-budget leases, crash reclamation and shared CLI/queue/API admission.
+- Added native anonymous FTP and explicit FTPS with TLS control/data, passive peer pinning, bounded transfers and atomic checksum publication.
+- Local 53 top-level test entries (including subprocess helper), static analysis and native builds. Not published or released.
+
 ## 0.5.0-dev — local candidate
 
 - Added restricted Metalink v4 inspection and checksum-bound, approved-origin download with ordered mirror failover and declared-size enforcement.

@@ -192,6 +192,7 @@ func runMetalink(ctx context.Context, args []string, out, logs io.Writer) int {
 	name := fs.String("file", "", "exact file entry name")
 	dest := fs.String("out", "", "explicit destination")
 	sha := fs.String("sha256", "", "independently trusted expected SHA-256")
+	budget := fs.String("budget-dir", "", "existing private shared disk budget directory")
 	capMiB := fs.Int64("max-mib", 0, "required maximum file size in MiB")
 	threads := fs.Int("threads", 8, "range workers")
 	var origins urlFlags
@@ -250,7 +251,14 @@ func runMetalink(ctx context.Context, args []string, out, logs io.Writer) int {
 	if strings.HasSuffix(target, ".gcadm") || strings.HasSuffix(target, ".gcmirrors") {
 		return 2
 	}
-	e, err := newEngine(options{Threads: *threads, Retries: 2, Chunk: 8 << 20, MaxBytes: capBytes, ExactSize: p.Size, SameOrigin: true, Expected: *sha, Timeout: 30 * time.Minute})
+	budgetPath := ""
+	if *budget != "" {
+		budgetPath, err = filepath.Abs(*budget)
+		if err != nil {
+			return 2
+		}
+	}
+	e, err := newEngine(options{BudgetDir: budgetPath, Threads: *threads, Retries: 2, Chunk: 8 << 20, MaxBytes: capBytes, ExactSize: p.Size, SameOrigin: true, Expected: *sha, Timeout: 30 * time.Minute})
 	if err != nil {
 		fmt.Fprintln(logs, err)
 		return 2

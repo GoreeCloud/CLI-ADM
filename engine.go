@@ -25,6 +25,7 @@ type options struct {
 	Threads, Retries int
 	Chunk, Rate      int64
 	MaxBytes         int64
+	BudgetDir        string
 	ExactSize        *int64
 	AllowHTTP        bool
 	AutoChunk        bool
@@ -99,6 +100,9 @@ func validateURL(raw string, allowHTTP bool) (*url.URL, error) {
 func newEngine(o options) (*engine, error) {
 	if o.Threads < 1 || o.Threads > 32 || o.Retries < 0 || o.Retries > 10 || o.Chunk < 1<<20 || o.Chunk > 256<<20 || o.Rate < 0 || o.MaxBytes < 0 || o.Timeout <= 0 {
 		return nil, errors.New("invalid transfer limits")
+	}
+	if o.BudgetDir != "" && (o.MaxBytes <= 0 || o.MaxBytes > 64<<30) {
+		return nil, errors.New("budget directory requires explicit max size up to 64 GiB")
 	}
 	if o.ExactSize != nil && (*o.ExactSize < 0 || o.MaxBytes > 0 && *o.ExactSize > o.MaxBytes) {
 		return nil, errors.New("invalid expected file size")
@@ -510,6 +514,17 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 	return e.downloadAt(ctx, raw, out, out+".gcadm")
 }
 func (e *engine) downloadAt(ctx context.Context, raw, out, dir string) (string, error) {
+	if e.opt.BudgetDir != "" {
+		if e.opt.BudgetDir == out || withinRoot(e.opt.BudgetDir, out) || withinRoot(out, e.opt.BudgetDir) {
+			return "", errors.New("budget directory overlaps output")
+		}
+		lease, err := reserveDisk(ctx, e.opt.BudgetDir, dir, e.opt.MaxBytes)
+		if err != nil {
+			return "", err
+		}
+		defer lease.Close()
+	}
+
 	if _, err := validateURL(raw, e.opt.AllowHTTP); err != nil {
 		return "", err
 	}
@@ -559,6 +574,9 @@ func (e *engine) downloadAt(ctx context.Context, raw, out, dir string) (string, 
 	if err != nil {
 		return "", err
 	}
+	return publishAssembled(ctx, dir, out, e.opt.Expected)
+}
+func publishAssembled(ctx context.Context, dir, out, expected string) (string, error) {
 	p := filepath.Join(dir, "assembled")
 	f, err := os.Open(p)
 	if err != nil {
@@ -571,7 +589,7 @@ func (e *engine) downloadAt(ctx context.Context, raw, out, dir string) (string, 
 		return "", err
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
-	if e.opt.Expected != "" && !strings.EqualFold(sum, e.opt.Expected) {
+	if expected != "" && !strings.EqualFold(sum, expected) {
 		return "", errors.New("SHA-256 mismatch; output not published")
 	}
 	if ctx.Err() != nil {

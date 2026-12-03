@@ -13,3 +13,5 @@ These are unimplemented or incomplete, not release promises.
 | P2 | Distribution | Signed builds, SBOM and provenance, verified native hardware and install/rollback. |
 
 Metalink and WebDAV restricted subsets now exist locally. Remaining: real provider acceptance, broader manifest features and protocols, recursive discovery only if authorized, and safe cross-process disk admission.
+
+0.6.0-dev implements opt-in cooperative cross-process disk admission and anonymous FTP/explicit FTPS locally. Remaining: physical or quota-aware reservation, live-provider qualification, authenticated FTP, FTP resume and SFTP.

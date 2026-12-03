@@ -9,3 +9,5 @@
 No official Stable version exists. Do not imply parity with established download managers before comparative qualification. Track current issues and PRs in GitHub; task obligations in Vikunja.
 
 Phase 4 update: 0.5.0-dev local candidate adds bounded Metalink v4 and WebDAV discovery. FTP/FTPS/SFTP, media/P2P and broader live interoperability remain open.
+
+0.6.0-dev local candidate: cooperative cross-process resource admission and anonymous FTP/explicit FTPS implemented. No published release or live provider acceptance.

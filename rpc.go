@@ -259,6 +259,7 @@ func runScoped(ctx context.Context, args []string, mcp bool, in io.Reader, out, 
 	write := fs.Bool("allow-start", false, "permit starting and pausing explicitly approved checksum-bound jobs")
 	jobs := fs.Int("jobs", 2, "maximum active jobs (1-8)")
 	threads := fs.Int("threads", 4, "range workers per job (1-32)")
+	budget := fs.String("budget-dir", "", "existing private shared disk budget directory")
 	capMiB := fs.Int64("max-mib", 0, "explicit maximum per file; required for write access (1-65536)")
 	var ids idFlags
 	fs.Var(&ids, "allow-id", "pre-enrolled queue job ID; repeat for each approval")
@@ -299,7 +300,19 @@ func runScoped(ctx context.Context, args []string, mcp bool, in io.Reader, out, 
 		fmt.Fprintln(logs, "Queue read failed")
 		return 1
 	}
-	s, err := newScoped(ctx, dir, rootPath, q, ids, *write, *jobs, *threads, *capMiB<<20, newEngine)
+	budgetPath := ""
+	if *budget != "" {
+		budgetPath, err = filepath.Abs(*budget)
+		if err != nil {
+			return 2
+		}
+	}
+	if budgetPath != "" && (budgetPath == dir || withinRoot(dir, budgetPath) || withinRoot(budgetPath, dir)) {
+		fmt.Fprintln(logs, "Budget directory overlaps queue state")
+		return 2
+	}
+	factory := func(o options) (*engine, error) { o.BudgetDir = budgetPath; return newEngine(o) }
+	s, err := newScoped(ctx, dir, rootPath, q, ids, *write, *jobs, *threads, *capMiB<<20, factory)
 	if err != nil {
 		fmt.Fprintln(logs, err)
 		return 2

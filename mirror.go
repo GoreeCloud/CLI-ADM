@@ -71,6 +71,9 @@ func (e *engine) mirrors(ctx context.Context, raws []string, out string, report 
 		return "", 0, errors.New("output already exists or cannot be inspected")
 	}
 	dir := out + ".gcmirrors"
+	if b := e.opt.BudgetDir; b != "" && (b == dir || withinRoot(dir, b) || withinRoot(b, dir)) {
+		return "", 0, errors.New("budget directory overlaps mirror state")
+	}
 	lock, err := safeWork(dir)
 	if err != nil {
 		return "", 0, err
@@ -110,6 +113,7 @@ func runMirror(ctx context.Context, args []string, out, logs io.Writer) int {
 	fs.SetOutput(logs)
 	dest := fs.String("out", "", "explicit destination file")
 	sha := fs.String("sha256", "", "trusted expected SHA-256 (required)")
+	budget := fs.String("budget-dir", "", "existing private shared disk budget directory")
 	capMiB := fs.Int64("max-mib", 0, "required maximum per source (1-65536 MiB)")
 	threads := fs.Int("threads", 8, "range workers (1-32)")
 	retries := fs.Int("retries", 2, "retry count per request")
@@ -138,7 +142,14 @@ func runMirror(ctx context.Context, args []string, out, logs io.Writer) int {
 	if strings.HasSuffix(target, ".gcadm") || strings.HasSuffix(target, ".gcmirrors") {
 		return 2
 	}
-	e, err := newEngine(options{Threads: *threads, Retries: *retries, Chunk: 8 << 20, MaxBytes: *capMiB << 20, SameOrigin: true, Expected: *sha, Timeout: 30 * time.Minute})
+	budgetPath := ""
+	if *budget != "" {
+		budgetPath, err = filepath.Abs(*budget)
+		if err != nil {
+			return 2
+		}
+	}
+	e, err := newEngine(options{BudgetDir: budgetPath, Threads: *threads, Retries: *retries, Chunk: 8 << 20, MaxBytes: *capMiB << 20, SameOrigin: true, Expected: *sha, Timeout: 30 * time.Minute})
 	if err != nil {
 		fmt.Fprintln(logs, err)
 		return 2
