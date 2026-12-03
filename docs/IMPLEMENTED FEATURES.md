@@ -1,6 +1,6 @@
 # Implemented features
 
-0.6.3-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
+0.6.3-dev protected development preview: Go standard-library Linux binary, no external runtime Go module dependencies. See README and source for flags.
 
 | Capability | Evidence and limits |
 | --- | --- |
@@ -26,3 +26,5 @@ Android ARM64 ADB-shell execution and 55-test hardware qualification passed with
 0.6.2-dev local: strict JSON ambiguity/complexity checks, bounded legacy MCP metadata, and opt-in restricted stateless modern read-only MCP profile. 59 top-level test entries passed with Linux race detection.
 
 0.6.2-dev: physical Android 59-entry regression pass confirmed. 0.6.3-dev removes modern ping and validates non-authoritative logLevel.
+
+Official Go SDK v1.9.0 independently verified read-only negotiation, list/call, explicit denied start, continued reads, unchanged queue and redaction on Linux AMD64 for 2025-11-25 and 2026-07-28; no general SDK conformance or Mesh deployment. See qualification/mcp-sdk/.

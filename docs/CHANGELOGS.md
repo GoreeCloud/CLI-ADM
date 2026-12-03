@@ -1,6 +1,9 @@
 # Changelogs
 
-## 0.6.3-dev — modern MCP wire corrections, local candidate
+## 0.6.3-dev — modern MCP wire corrections, protected development preview
+
+- December 3: protected PR #3 merged as 33459e5; candidate and merged source trees match, required PR and post-merge CI passed.
+- Independent official Go SDK v1.9.0 read-only stdio acceptance passed for protocol revisions 2025-11-25 and 2026-07-28, including explicit denied start, subsequent read, private-field exclusion and byte-identical queue. Retained independent nested qualification module; no native runtime dependency or new executable release.
 
 - Reject the removed modern ping method and accept bounded standardized logLevel values without enabling logging. Legacy ping remains available.
 - 0.6.2-dev passed all 59 physical Android ARM64 ADB-shell regression entries; temporary phone files removed.

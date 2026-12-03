@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies in the native executable. A separate development-only SDK qualification module lives under qualification/mcp-sdk/.
 
 ## Build
 
@@ -64,7 +64,7 @@ For a write-enabled session, enroll each job with a trusted expected SHA-256 and
 ./gc-adm mcp --state ./private-queue --root ./downloads --allow-id 1 --allow-start --max-mib 1024 --jobs 2 --threads 4
 ```
 
-The API exposes `adm/list`, `adm/start` and `adm/pause`. MCP supports the 2025-06-18 and 2025-11-25 handshake-era subset (initialize, initialized notification, ping, tools/list and tools/call). It advertises adm_list by default and adm_start/adm_pause only in write-enabled sessions. Legacy request metadata is accepted within a 4 KiB limit and ignored for authorization. A separate opt-in modern read-only profile implements a restricted 2026-07-28 stateless subset. No network listener, third-party MCP host acceptance or deployed Mesh integration is claimed.
+The API exposes `adm/list`, `adm/start` and `adm/pause`. MCP supports the 2025-06-18 and 2025-11-25 handshake-era subset (initialize, initialized notification, ping, tools/list and tools/call). It advertises adm_list by default and adm_start/adm_pause only in write-enabled sessions. Legacy request metadata is accepted within a 4 KiB limit and ignored for authorization. A separate opt-in modern read-only profile implements a restricted 2026-07-28 stateless subset. An independent official Go SDK v1.9.0 stdio client passed both the 2025-11-25 and 2026-07-28 read-only profiles in an isolated Linux test. No network listener, general third-party MCP host acceptance or deployed Mesh integration is claimed.
 
 Starting returns admission, not completion; pause returns stopping until the worker has settled. Poll list to inspect state. Starting a paused job resumes verified segmented work or restarts a full stream. Session closure cancels and waits for active jobs, persisting paused, complete or uncertain state. Crash-left running states require local review. Cross-origin redirects are denied for scoped jobs. Same-origin responses remain untrusted; expected checksums are mandatory.
 
@@ -166,3 +166,7 @@ An Android-targeted CLI binary (not an APK) was compiled with Go 1.27.4, GOOS=an
 `gc-adm mcp --modern-readonly --state ./private-queue --root ./downloads --allow-id 1` selects the restricted 2026-07-28 stdio profile; it is incompatible with --allow-start. Supports server/discover, tools/list and adm_list through tools/call. The removed modern ping method is rejected (legacy ping remains supported). Optional standardized logLevel metadata is validated but ignored; no logging notifications are enabled. Every request independently validates protocol-version and client-capabilities metadata, with optional bounded clientInfo; replies use complete result envelopes and serverInfo metadata. Client metadata never chooses scope. Unsupported protocol versions receive a bounded version error. No subscriptions, extensions, multi-round-trip input, write tools, pagination, HTTP or SDK conformance claim. The legacy handshake profile remains default. See the [official specification](https://modelcontextprotocol.io/specification/2026-07-28/basic).
 
 Strict JSON input validation rejects duplicate keys including escaped and case-fold-equivalent forms at any depth, invalid UTF-8, trailing values, frames over 64 KiB and excessive nesting/tokens. Legacy MCP params._meta is bounded to 4 KiB, checked for a valid progress token if present, and discarded rather than logged, forwarded or used for authorization. Modern reserved metadata is not interpreted as legacy authorization.
+
+## Independent SDK acceptance
+
+December 3, 2026: protected 0.6.3-dev source 33459e5 (PR #3), identical to candidate 186129b, passed official Go MCP SDK v1.9.0 in both legacy 2025-11-25 and modern 2026-07-28 read-only sessions. A network-disabled Bubblewrap fixture used the verified Linux AMD64 binary, exact protocol negotiation, list/call, explicit denied start, read after denial, approved-only redacted results, byte-identical queue and no output files. The separate [qualification module](qualification/mcp-sdk/README.md) is not a runtime dependency. Full conformance, write-enabled SDK sessions, live Mesh and production authentication remain unqualified. All 60 Linux race-tested and 60 physical Android regression entries passed for the underlying native candidate; required PR and post-merge CI passed.
