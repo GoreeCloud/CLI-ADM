@@ -1,8 +1,8 @@
 # Roadmap
 
 - Phase 1: native HTTP(S), safe ranges and resume — initial development implementation on main f7ba3fa.
-- Phase 2: durable queue, progress, bounded resources and safe recovery — candidate PR #2; local and hosted acceptance evidence tracked at exact commits.
-- Phase 3: scoped local API/MCP, Mesh integration, privacy and security boundaries, active queue controls and disk reservations — open.
+- Phase 2: durable queue, progress, bounded resources and safe recovery — merged PR #2 on protected main 3ec3179, hosted CI passed.
+- Phase 3: scoped local API/MCP, active pause/resume and session-local disk admission — isolated 0.3.0-dev candidate, 26 local tests. Mesh, client interoperability and cross-process reservations open.
 - Phase 4: additional protocols, authenticated sources, mirror failover and explicit P2P/media consent — open.
 - Phase 5: release qualification — independent protocol/failure tests, hardware and filesystem acceptance, signed artifacts, secure installation and rollback, governing documentation and MIPS acceptance.
 

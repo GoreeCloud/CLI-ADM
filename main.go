@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.2.0-dev"
+const version = "0.3.0-dev"
 
 type job struct{ raw, out string }
 type result struct {
@@ -29,7 +29,7 @@ type result struct {
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "GoreeCloud CLI Advanced Download Manager "+version)
-	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm queue --help | gc-adm version")
+	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm queue --help | gc-adm api --help | gc-adm mcp --help | gc-adm version")
 	fmt.Fprintln(w, "Run gc-adm get -help for options. HTTPS by default. No telemetry.")
 }
 func outputName(raw string, allow bool) (string, error) {
@@ -215,6 +215,8 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 0
 	case "get":
 		return runGet(ctx, args[1:], out, errOut)
+	case "api", "mcp":
+		return runScoped(ctx, args[1:], args[0] == "mcp", os.Stdin, out, errOut)
 	case "queue":
 		return runQueue(ctx, args[1:], out, errOut)
 	case "status":

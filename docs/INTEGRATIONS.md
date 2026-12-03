@@ -5,8 +5,8 @@ The native Go engine uses the standard library, Linux filesystem primitives and 
 | Integration | Qualification and boundary |
 | --- | --- |
 | GoreeCloud UI | Plain text terminal interface with no color dependency; centralized terminal design qualification pending. |
-| GoreeCloud Mesh | Scoped owner-local integration planned; no live API/MCP integration claimed. |
-| GoreeCloud Identity | Local OS principal controls current CLI; Identity authorization required before remote access, not implemented. |
+| GoreeCloud Mesh | Owner-local JSON-RPC API and handshake-era MCP subset tested in isolated candidate; Mesh integration and live host acceptance pending. |
+| GoreeCloud Identity | Local OS principal plus launch-approved exact queue IDs and root control current candidate; Identity authorization required before remote access, not implemented. |
 | GoreeShield | Private state directory, redacted queue listing, no telemetry, no URL queries in persistent queues; encryption/retention integration pending. |
 | Wardveil | Transport/identity/checksum controls and recovery safeguards; no live malware scanner or Wardveil policy integration claimed. |
 | OpenCloud | Retained files and operational documentation remain governed by OpenCloud; no automatic upload or synchronization from CLI-ADM. |

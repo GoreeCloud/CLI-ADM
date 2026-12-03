@@ -27,6 +27,7 @@ type options struct {
 	MaxBytes         int64
 	AllowHTTP        bool
 	AutoChunk        bool
+	SameOrigin       bool
 	Expected         string
 	Timeout          time.Duration
 }
@@ -111,6 +112,10 @@ func newEngine(o options) (*engine, error) {
 	}
 	c := &http.Client{Transport: tr, Timeout: o.Timeout, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		r.Header.Del("Referer")
+		if o.SameOrigin && (r.URL.Scheme != via[0].URL.Scheme || !strings.EqualFold(r.URL.Host, via[0].URL.Host)) {
+			return errors.New("cross-origin redirect blocked by scoped policy")
+		}
+
 		if len(via) >= 10 {
 			return errors.New("redirect limit")
 		}

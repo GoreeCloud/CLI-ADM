@@ -1,5 +1,11 @@
 # Changelogs
 
+## 0.3.0-dev — local candidate
+
+- Added bounded owner-local JSON-RPC API and handshake-era MCP subset for approved queue jobs.
+- Added active scoped pause/resume, strict destination and job authorization, mandatory write checksum and size cap, same-origin redirect policy and session-level disk admission.
+- Added seven synthetic regression tests (26 total). Not published or released; client and Mesh qualification pending.
+
 ## 0.2.0-dev — 2026-12-02 (US local date)
 
 Development candidate in PR #2, not a release.

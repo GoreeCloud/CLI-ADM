@@ -1,6 +1,6 @@
 # Implemented features
 
-0.2.0-dev candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
+0.3.0-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
 
 | Capability | Evidence and limits |
 | --- | --- |
@@ -9,6 +9,8 @@
 | Queue | Atomic owner-only JSON, IDs, priority dispatch, bounded concurrency, offline pause/resume/remove, failed and uncertain states. HTTPS URLs without query only. Foreground runner; no active mutation. |
 | Progress | Staged bytes or stream received bytes; recent rate and estimated time; optional stderr output. |
 | Safety | HTTPS default, TLS certificate verification, no downgrade, no overwrite, recovery cleanup refuses unknown entries, conservative known-size disk admission and optional size cap. |
-| Automation | Direct-download JSON results and CLI commands; API/MCP not implemented. |
+| Automation | Direct-download JSON results and CLI commands; Scoped stdio JSON-RPC API and legacy MCP subset tested locally; no remote access. |
 
-Local 19-case regression suite, race detection and vet passed; Linux AMD64 build executed, ARM64 cross-build only. See exact GitHub CI checks for hosted evidence. Neither production deployment nor Stable designation is established.
+Local 26-case regression suite, race detection and vet passed; Linux AMD64 build executed, ARM64 cross-build only. See exact GitHub CI checks for hosted evidence. Neither production deployment nor Stable designation is established.
+
+Scoped control permits only owner-approved IDs and destination root; writes require expected checksum and explicit size cap. Live pause waits for settled state, resume reuses safe chunks, and shutdown joins jobs. Session-local disk reservations are conservative. No hosted CI for this candidate yet.

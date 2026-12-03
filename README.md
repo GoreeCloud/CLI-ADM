@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.2.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.3.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -47,6 +47,29 @@ Ctrl-C stops the foreground runner and preserves recovery state. The queue is ex
 
 Progress reports durable staged bytes for segmented downloads and bytes received for streams, with recent transfer rate and estimated time (unknown if size or rate is unavailable). Verification and assembly can take additional time. Progress goes to stderr, leaving JSON results on stdout. Auto-chunk chooses a deterministic size of 1–256 MiB targeting about 32 pieces; use the same layout option on restart. Workers are capped by the available segment count.
 
+## Scoped local API and MCP
+
+These interfaces are foreground stdin/stdout JSON-RPC sessions, not HTTP servers. The owner first enrolls exact HTTPS jobs in a private queue. Supply the existing queue directory, a canonical destination root and explicit job IDs when launching a session. The queue is exclusively locked during the session. No caller can choose arbitrary URLs or filesystem paths.
+
+Read-only example:
+
+```sh
+./gc-adm api --state ./private-queue --root ./downloads --allow-id 1
+./gc-adm mcp --state ./private-queue --root ./downloads --allow-id 1
+```
+
+For a write-enabled session, enroll each job with a trusted expected SHA-256 and explicitly allow starting it:
+
+```sh
+./gc-adm mcp --state ./private-queue --root ./downloads --allow-id 1 --allow-start --max-mib 1024 --jobs 2 --threads 4
+```
+
+The API exposes `adm/list`, `adm/start` and `adm/pause`. MCP supports the 2025-06-18 and 2025-11-25 handshake-era subset (initialize, initialized notification, ping, tools/list and tools/call). It advertises adm_list by default and adm_start/adm_pause only in write-enabled sessions. Use a compatible client; current modern MCP discovery is not implemented. No network listener, third-party MCP host acceptance or deployed Mesh integration is claimed.
+
+Starting returns admission, not completion; pause returns stopping until the worker has settled. Poll list to inspect state. Starting a paused job resumes verified segmented work or restarts a full stream. Session closure cancels and waits for active jobs, persisting paused, complete or uncertain state. Crash-left running states require local review. Cross-origin redirects are denied for scoped jobs. Same-origin responses remain untrusted; expected checksums are mandatory.
+
+Conservative per-filesystem session admission accounts for each active job's maximum size, assembly and metadata allowance. It is not physical allocation, does not coordinate with other processes, and can reject a resume on a nearly full disk. Use a trusted owner-controlled destination root, protect queue metadata and obtain an independently trusted digest.
+
 ## Current capabilities
 
 - Concurrent HTTP byte-range workers (1–32 per file) and multi-file jobs (1–16; product capped at 128).
@@ -60,11 +83,11 @@ Progress reports durable staged bytes for segmented downloads and bytes received
 
 ## Limitations and security
 
-This is not Stable. Native Linux filesystems with hard-link, flock and directory fsync support are required. Work directories occupy roughly twice final file size during assembly; known-size transfers get conservative per-file free-space admission. It is not an aggregate reservation: competing downloads/processes may still fill the disk. Resuming a nearly full disk can be conservatively refused. Unknown-length streams have no default size cap; specify --max-mib to limit them. Interrupted full-stream transfers restart. A server with a dishonest ETag can provide inconsistent bytes; obtain an independently trusted expected SHA-256 for sensitive downloads. Do not run elevated; destination parent must be trusted. No DRM or access-control bypass. No automatic execution or extraction. HTTPS certificate validation uses system roots. No remote API or network listener. Downloads are initiated by the local OS principal; private/internal destinations are intentionally accessible to that principal.
+This is not Stable. Native Linux filesystems with hard-link, flock and directory fsync support are required. Work directories occupy roughly twice final file size during assembly; known-size transfers get conservative per-file free-space admission. It is not an aggregate reservation: competing downloads/processes may still fill the disk. Resuming a nearly full disk can be conservatively refused. Unknown-length streams have no default size cap; specify --max-mib to limit them. Interrupted full-stream transfers restart. A server with a dishonest ETag can provide inconsistent bytes; obtain an independently trusted expected SHA-256 for sensitive downloads. Do not run elevated; destination parent must be trusted. No DRM or access-control bypass. No automatic execution or extraction. HTTPS certificate validation uses system roots. No remote API or network listener; local stdio API/MCP only. Downloads are initiated by the local OS principal; private/internal destinations are intentionally accessible to that principal.
 
 ## Planned
 
-1. Active job pause/reorder, durable queue scheduling, aggregate disk reservations, adaptive throughput tuning, scoped local API/MCP.
+1. Active priority reordering, durable scheduling, cross-process disk reservations, adaptive throughput tuning, modern MCP protocol and client interoperability, scoped Mesh integration.
 2. Safe mirror selection with trusted digest, authenticated sources and scoped credentials, FTP/FTPS/SFTP, WebDAV, Metalink, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
 3. Signed releases, SBOM/provenance, Linux amd64/arm64 installation qualification, packaging and further filesystem/fault-injection tests.
 4. MIPS: GoreeCloud UI terminal accessibility and verified design conventions; Mesh scoped integration; Identity authorization before any remote API; GoreeShield privacy controls and Wardveil verified security scanning hooks. No integration is claimed until tested.
