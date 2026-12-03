@@ -89,3 +89,5 @@ wrong ELF architecture were refused. Both active executables reported the
 expected version. No real trust, PATH/default install or production release.
 Run python3 -B qualification/release/test_package.py FULL_REVIEWED_COMMIT
 from the reviewed checkout; it requires retained pinned prior source history.
+
+Native Linux ARM64 qualification is now included in the hosted linux-arm64 job, which runs the same private signed-install and rollback fixture. Check the actual successful run before claiming ARM64 acceptance. No user ARM64 host has been modified.

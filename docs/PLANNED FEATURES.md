@@ -21,3 +21,5 @@ Android ARM64 non-root CLI qualification passed in an isolated ADB shell. Remain
 Remaining release gates: owner-managed production signing identity with independent trust, provenance/notice and SBOM review, installation/removal and rollback, real-provider/native Linux ARM64 qualification and applicable MIPS. The development package and signature fixtures are implemented; no production trust established.
 
 Private signed installation and disposable key rotation/rollback fixture passed. Remaining: actual owner identity and trust distribution/recovery, default installation acceptance, native ARM64, power-loss recovery, production Mesh/MIPS and Stable gates.
+
+Native Linux ARM64 hosted acceptance is now explicitly exercised by linux-arm64 CI; keep hardware runtime status pending until the exact run passes. User-device acceptance, live providers, production signing and MIPS remain separate.
