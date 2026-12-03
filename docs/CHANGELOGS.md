@@ -67,3 +67,5 @@ December 3 release tooling: separate reproducible development packager and detac
 December 3: development-only private Linux installer and signed rollback/rotation fixture passed against protected source 4e57ace and prior 6221190, both 0.6.3-dev; required CI extended. No native runtime, real signing authority or default install change.
 
 December 3: added native hosted Linux ARM64 qualification job (architecture assertions, race suite, native execution and reproducibility, disposable signed install/rollback). Hosted acceptance must be verified; native runtime unchanged.
+
+December 3: confirmed PR #8 native Linux ARM64 60-entry race suite, reproducible execution and signed private installation/rollback fixture, exact-head and post-merge CI passed. Representative live HTTPS owner object and official Go source archive segmented crash recovery/corruption repair passed. Documentation only; native runtime unchanged.

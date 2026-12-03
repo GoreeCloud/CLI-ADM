@@ -22,3 +22,5 @@ Reproducible development package and scoped manifest-signature fixture provide m
 Measured private development activation, rollback, signer withdrawal and deactivation fixture; no production installer, automatic update or competitor parity claim.
 
 Native ARM64 CI provides a separate measured runtime qualification gate, not an emulator-only build or a platform-parity claim.
+
+Measured representative live segmented interruption/recovery and corruption repair, with publisher integrity and no-clobber. Rate-limited test is not a throughput comparison. No competitor parity claim.
