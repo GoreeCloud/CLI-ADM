@@ -3,7 +3,7 @@
 This is a development-only packaging and verification tool. It produces three
 native CLI archives (Linux AMD64, Linux ARM64, Android ARM64) and a source
 archive, plus canonical MANIFEST.json containing exact source commit, version,
-toolchain, development channel, file sizes and SHA-256 hashes. It does not
+toolchain, development channel, file sizes and SHA-256 hashes. The packager itself does not
 publish, install, extract a received archive, create production signing keys,
 or designate Stable. Android output is a native CLI, not an APK.
 
@@ -69,3 +69,5 @@ the same fixture on its own exact checked-out source; no production keys
 or publish permission. Native Linux ARM64 runtime, representative live
 providers, signed production distribution, secure installation/rollback
 and applicable MIPS acceptance remain open.
+
+See [private signed installation and proposed signing trust model](INSTALL.md). The integrated fixture now also qualifies explicit reverified activation/rollback, signer overlap and withdrawal, no-clobber, lock and deactivation in a disposable Linux AMD64 prefix. No default installation or production trust.

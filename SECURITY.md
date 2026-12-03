@@ -29,3 +29,5 @@ The independent qualification/mcp-sdk module is not a CLI runtime dependency. Ke
 Write SDK fixture uses sandbox-only loopback TLS and a per-child disposable certificate trust file, no host trust changes. Exact approved IDs, cap and digest remain mandatory. The modern profile stays read-only.
 
 Release verification requires an independently provisioned trusted SSH allowed-signers record, explicit principal and expected immutable source commit. No bundled trust or production key generation. Development manifest only; verification checks signatures and bounded file hashes and rejects symlinks, noncanonical/duplicate JSON and unexpected file names. A trusted private directory, reviewed toolchain and owner authorization remain prerequisites; no hostile shared-directory installer claim.
+
+Private install requires independently approved trust, exact source and current-release ID; reuses verified archive bytes, bounded allowlisted paths and private staging, lock and atomic pointer. Retained release tampering is refused. Trust removal prevents reactivation under removed signer, not execution of already active code. No hostile shared-directory or power-loss claim.
