@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.4.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.5.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -88,6 +88,26 @@ gc-adm mirror --out archive.zip --sha256 EXPECTED_SHA256 --max-mib 2048 --url ht
 
 Provide two to eight explicitly trusted, distinct query-free HTTPS URLs in preference order and an independently trusted expected SHA-256. Attempts run sequentially, with parallel ranges inside each attempt. Cross-origin redirects are denied. Every mirror has separate recovery state; chunks are never mixed between mirrors. A failed checksum or transfer falls through to the next source, but an existing or possibly published output stops failover. The owner-only OUTPUT.gcmirrors directory retains failed-source state for inspection. Retention across attempts consumes disk space; this is not a global storage reservation. Do not delete active state. Authentication and mirror mode cannot be combined.
 
+## Metalink v4 manifests
+
+Use a local regular XML manifest (maximum 1 MiB) and select one exact file entry. Offline inspection prints a JSON plan without fetching anything. The supported RFC 5854 subset includes file SHA-256, optional exact size and HTTPS mirror priority (lower number first). Only one to eight distinct query-free HTTPS sources are eligible. Other schemes, metaurls, piece hashes and automatic multi-file download are not supported. Manifest names never determine destination paths.
+
+```sh
+gc-adm metalink inspect --manifest downloads.meta4 --file archive.iso
+gc-adm metalink get --manifest downloads.meta4 --file archive.iso --out archive.iso --sha256 EXPECTED_SHA256 --max-mib 8192 --allow-origin https://mirror.example.org
+```
+
+Use an independently trusted digest matching the manifest. Explicitly approve every eligible origin using repeated --allow-origin flags. The engine verifies declared size when present and final SHA-256 before publication; source-specific recovery and HTTPS redirect restrictions remain in force. Manifest inspection can expose source URLs on stdout; keep output private if appropriate.
+
+## Read-only WebDAV discovery
+
+```sh
+gc-adm dav list https://example.org/files/
+gc-adm dav list --credential-file ./private-credential.json https://example.org/files/
+```
+
+The RFC 4918 subset sends one PROPFIND with Depth: 1 and requests resource type, size, last modified and ETag. It returns JSON for direct children with successful resource-type properties, not the collection itself. Credentials must exactly match the query-free collection URL; redirects, cross-origin paths, traversal, ambiguous encoded path separators and deeper descendants are refused. XML is bounded to 1 MiB, 32 levels and 50,000 tokens; DTDs and external entities are not supported. Discovery does not download files or mutate the server. Obtain an independent file checksum and separately authorize an exact file URL for authenticated GET. No live provider qualification, recursive listing, writes, or full WebDAV interoperability is claimed.
+
 ## Current capabilities
 
 - Concurrent HTTP byte-range workers (1–32 per file) and multi-file jobs (1–16; product capped at 128).
@@ -106,7 +126,7 @@ This is not Stable. Native Linux filesystems with hard-link, flock and directory
 ## Planned
 
 1. Active priority reordering, durable scheduling, cross-process disk reservations, adaptive throughput tuning, modern MCP protocol and client interoperability, scoped Mesh integration.
-2. Adaptive mirror ranking, scoped credential integration, FTP/FTPS/SFTP, WebDAV discovery, Metalink, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
+2. Adaptive mirror ranking, scoped credential integration, FTP/FTPS/SFTP, broader WebDAV interoperability, broader Metalink coverage, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
 3. Signed releases, SBOM/provenance, Linux amd64/arm64 installation qualification, packaging and further filesystem/fault-injection tests.
 4. MIPS: GoreeCloud UI terminal accessibility and verified design conventions; Mesh scoped integration; Identity authorization before any remote API; GoreeShield privacy controls and Wardveil verified security scanning hooks. No integration is claimed until tested.
 

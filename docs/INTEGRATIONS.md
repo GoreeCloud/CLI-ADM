@@ -13,3 +13,5 @@ The native Go engine uses the standard library, Linux filesystem primitives and 
 | Third-party sources | Synthetic direct HTTP(S), Basic/bearer and mirror fixtures qualified locally; live service interoperability and vault integration pending. No DRM/access-control bypass. |
 
 Keep credentials out of source, documentation, logs and queue metadata. Do not expose the downloader to untrusted remote callers.
+
+Protocol references: [RFC 5854 Metalink v4](https://www.rfc-editor.org/rfc/rfc5854), [RFC 4918 WebDAV](https://www.rfc-editor.org/rfc/rfc4918). Restricted subsets locally tested against synthetic fixtures; no production provider integration claimed.

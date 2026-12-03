@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.4.0-dev"
+const version = "0.5.0-dev"
 
 type job struct{ raw, out string }
 type result struct {
@@ -29,7 +29,7 @@ type result struct {
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "GoreeCloud CLI Advanced Download Manager "+version)
-	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm mirror --help | gc-adm queue --help | gc-adm api --help | gc-adm mcp --help | gc-adm version")
+	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm metalink --help | gc-adm dav --help | gc-adm mirror --help | gc-adm queue --help | gc-adm api --help | gc-adm mcp --help | gc-adm version")
 	fmt.Fprintln(w, "Run gc-adm get -help for options. HTTPS by default. No telemetry.")
 }
 func outputName(raw string, allow bool) (string, error) {
@@ -38,7 +38,7 @@ func outputName(raw string, allow bool) (string, error) {
 		return "", err
 	}
 	name := path.Base(u.Path)
-	if name == "/" || name == "." || name == ".." || strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".gcadm") || strings.ContainsAny(name, "/\\\x00\r\n\t") || len(name) > 200 {
+	if name == "/" || name == "." || name == ".." || strings.HasPrefix(name, ".") || (strings.HasSuffix(name, ".gcadm") || strings.HasSuffix(name, ".gcmirrors")) || strings.ContainsAny(name, "/\\\x00\r\n\t") || len(name) > 200 {
 		return "", errors.New("URL needs an explicit safe --out filename")
 	}
 	for _, r := range name {
@@ -155,7 +155,7 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 		target = filepath.Join(parent, filepath.Base(abs))
-		if seen[target] || strings.HasSuffix(target, ".gcadm") {
+		if seen[target] || strings.HasSuffix(target, ".gcadm") || strings.HasSuffix(target, ".gcmirrors") {
 			fmt.Fprintln(stderr, "Duplicate or reserved output path")
 			return 2
 		}
@@ -228,6 +228,10 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 0
 	case "get":
 		return runGet(ctx, args[1:], out, errOut)
+	case "metalink":
+		return runMetalink(ctx, args[1:], out, errOut)
+	case "dav":
+		return runDAV(ctx, args[1:], out, errOut)
 	case "mirror":
 		return runMirror(ctx, args[1:], out, errOut)
 	case "api", "mcp":

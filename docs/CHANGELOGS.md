@@ -1,5 +1,11 @@
 # Changelogs
 
+## 0.5.0-dev — local candidate
+
+- Added restricted Metalink v4 inspection and checksum-bound, approved-origin download with ordered mirror failover and declared-size enforcement.
+- Added read-only authenticated WebDAV Depth: 1 discovery and bounded XML validation.
+- Nine additional top-level regression cases (41 total). Local Linux AMD64 execution and ARM64 cross-build passed. Not published or released.
+
 ## 0.4.0-dev — local candidate
 
 - Added exact-URL authenticated HTTPS with owner-only JSON credential file, Basic/bearer support, strict redirect refusal, checksum and size requirements.

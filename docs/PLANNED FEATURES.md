@@ -11,3 +11,5 @@ These are unimplemented or incomplete, not release promises.
 | P1 | Protocol adapters | FTP/FTPS, SFTP, WebDAV, Metalink; protocol-specific integrity and authentication tests. |
 | P2 | P2P and authorized media | Explicit consent for BitTorrent/magnet; licensed/authorized HLS/DASH with bounded manifests, no access-control bypass. |
 | P2 | Distribution | Signed builds, SBOM and provenance, verified native hardware and install/rollback. |
+
+Metalink and WebDAV restricted subsets now exist locally. Remaining: real provider acceptance, broader manifest features and protocols, recursive discovery only if authorized, and safe cross-process disk admission.

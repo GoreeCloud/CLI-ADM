@@ -25,6 +25,7 @@ type options struct {
 	Threads, Retries int
 	Chunk, Rate      int64
 	MaxBytes         int64
+	ExactSize        *int64
 	AllowHTTP        bool
 	AutoChunk        bool
 	SameOrigin       bool
@@ -98,6 +99,9 @@ func validateURL(raw string, allowHTTP bool) (*url.URL, error) {
 func newEngine(o options) (*engine, error) {
 	if o.Threads < 1 || o.Threads > 32 || o.Retries < 0 || o.Retries > 10 || o.Chunk < 1<<20 || o.Chunk > 256<<20 || o.Rate < 0 || o.MaxBytes < 0 || o.Timeout <= 0 {
 		return nil, errors.New("invalid transfer limits")
+	}
+	if o.ExactSize != nil && (*o.ExactSize < 0 || o.MaxBytes > 0 && *o.ExactSize > o.MaxBytes) {
+		return nil, errors.New("invalid expected file size")
 	}
 	if o.Expected != "" {
 		b, e := hex.DecodeString(o.Expected)
@@ -469,6 +473,9 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 		}
 		resetStaged(ctx)
 		setTotal(ctx, res.ContentLength)
+		if e.opt.ExactSize != nil && res.ContentLength >= 0 && res.ContentLength != *e.opt.ExactSize {
+			return permanent("file size does not match manifest")
+		}
 		if e.opt.MaxBytes > 0 && res.ContentLength > e.opt.MaxBytes {
 			return permanent("file exceeds configured maximum")
 		}
@@ -488,6 +495,9 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 			}
 			if err != nil {
 				return err
+			}
+			if e.opt.ExactSize != nil && n != *e.opt.ExactSize {
+				return permanent("file size does not match manifest")
 			}
 			if res.ContentLength >= 0 && n != res.ContentLength {
 				return errors.New("stream length mismatch")
@@ -528,6 +538,9 @@ func (e *engine) downloadAt(ctx context.Context, raw, out, dir string) (string, 
 		return "", err
 	}
 	if id.Size > 0 {
+		if e.opt.ExactSize != nil && id.Size != *e.opt.ExactSize {
+			return "", permanent("file size does not match manifest")
+		}
 		if e.opt.MaxBytes > 0 && id.Size > e.opt.MaxBytes {
 			return "", permanent("file exceeds configured maximum")
 		}

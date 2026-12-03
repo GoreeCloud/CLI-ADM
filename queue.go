@@ -104,7 +104,7 @@ func queueOutputOK(dir, out string) bool {
 			return false
 		}
 	}
-	return !strings.HasSuffix(out, ".gcadm") && filepath.Base(out) != "." && filepath.Base(out) != "/"
+	return !strings.HasSuffix(out, ".gcadm") && !strings.HasSuffix(out, ".gcmirrors") && filepath.Base(out) != "." && filepath.Base(out) != "/"
 }
 func queueHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: gc-adm queue --state PRIVATE_DIR add --out FILE [--priority 0-9] [--sha256 HEX] HTTPS_URL")
