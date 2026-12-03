@@ -11,6 +11,7 @@ import (
 	"io"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 type idFlags []int
@@ -34,6 +35,7 @@ type rpcRequest struct {
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
 }
 type rpcResponse struct {
 	Version string          `json:"jsonrpc"`
@@ -49,6 +51,9 @@ func decodeStrict(b []byte, v any) error {
 	if len(bytes.TrimSpace(b)) == 0 || bytes.TrimSpace(b)[0] != '{' {
 		return errors.New("object required")
 	}
+	if err := validateJSONTree(b); err != nil {
+		return err
+	}
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
 	if err := d.Decode(v); err != nil {
@@ -59,6 +64,56 @@ func decodeStrict(b []byte, v any) error {
 	}
 	return nil
 }
+
+// MCP handshake-era request metadata is opaque and never a source of
+// authorization. The progress token is syntax-checked; no notifications are
+// emitted because these RPC calls return admission/status, not long transfers.
+func validLegacyMeta(raw json.RawMessage) bool {
+	if len(raw) == 0 {
+		return true
+	}
+	if len(raw) > 4096 {
+		return false
+	}
+	var meta map[string]json.RawMessage
+	if decodeStrict(raw, &meta) != nil {
+		return false
+	}
+	if token, ok := meta["progressToken"]; ok && !validID(token) {
+		return false
+	}
+	// Modern reserved metadata must not be silently interpreted as legacy.
+	for key := range meta {
+		if strings.HasPrefix(strings.ToLower(key), "io.modelcontextprotocol/") {
+			return false
+		}
+	}
+	return true
+}
+
+func validClientInfo(raw json.RawMessage) bool {
+	if len(raw) == 0 || len(raw) > 4096 {
+		return false
+	}
+	var info struct {
+		Name        string          `json:"name"`
+		Version     string          `json:"version"`
+		Title       string          `json:"title,omitempty"`
+		WebsiteURL  string          `json:"websiteUrl,omitempty"`
+		Icons       json.RawMessage `json:"icons,omitempty"`
+		Description string          `json:"description,omitempty"`
+	}
+	return decodeStrict(raw, &info) == nil && len(info.Name) > 0 && len(info.Name) <= 256 && len(info.Version) > 0 && len(info.Version) <= 128
+}
+
+func validCapabilities(raw json.RawMessage) bool {
+	if len(raw) == 0 || len(raw) > 4096 {
+		return false
+	}
+	var caps map[string]json.RawMessage
+	return decodeStrict(raw, &caps) == nil
+}
+
 func validID(id json.RawMessage) bool {
 	if len(id) == 0 {
 		return false
@@ -112,6 +167,10 @@ func invoke(s *scopedSession, method string, args json.RawMessage) (any, error) 
 	}
 }
 func serveScoped(ctx context.Context, s *scopedSession, mcp bool, in io.Reader, out io.Writer) error {
+	return serveScopedProfile(ctx, s, mcp, false, in, out)
+}
+
+func serveScopedProfile(ctx context.Context, s *scopedSession, mcp, modern bool, in io.Reader, out io.Writer) error {
 	// Scanner is the sole input reader. The caller is a foreground process;
 	// cancellation can stop dispatch even while the transport is blocked.
 	type frame struct {
@@ -148,7 +207,9 @@ func serveScoped(ctx context.Context, s *scopedSession, mcp bool, in io.Reader, 
 		}
 		return enc.Encode(rpcResponse{Version: "2.0", ID: id, Result: result, Error: err})
 	}
-	failure := func(id json.RawMessage, code int, msg string) error { return respond(id, nil, &rpcError{code, msg}) }
+	failure := func(id json.RawMessage, code int, msg string) error {
+		return respond(id, nil, &rpcError{Code: code, Message: msg})
+	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -168,8 +229,13 @@ func serveScoped(ctx context.Context, s *scopedSession, mcp bool, in io.Reader, 
 				continue
 			}
 			if len(r.ID) == 0 {
-				if mcp && initialized && !ready && r.Method == "notifications/initialized" {
-					ready = true
+				if mcp && !modern && initialized && !ready && r.Method == "notifications/initialized" {
+					var p struct {
+						Meta json.RawMessage `json:"_meta,omitempty"`
+					}
+					if decodeStrict(r.Params, &p) == nil && validLegacyMeta(p.Meta) {
+						ready = true
+					}
 				}
 				// No notifications can start or cancel a transfer.
 				continue
@@ -180,19 +246,34 @@ func serveScoped(ctx context.Context, s *scopedSession, mcp bool, in io.Reader, 
 				}
 				continue
 			}
+			if modern {
+				result, re := modernDispatch(s, r)
+				if err := respond(r.ID, result, re); err != nil {
+					return err
+				}
+				continue
+			}
 			var result any
 			var re *rpcError
 			switch {
 			case r.Method == "ping":
-				result = map[string]any{}
+				var p struct {
+					Meta json.RawMessage `json:"_meta,omitempty"`
+				}
+				if decodeStrict(r.Params, &p) != nil || (!mcp && len(p.Meta) > 0) || !validLegacyMeta(p.Meta) {
+					re = &rpcError{Code: -32602, Message: "invalid ping parameters"}
+				} else {
+					result = map[string]any{}
+				}
 			case mcp && r.Method == "initialize" && !initialized:
 				var p struct {
+					Meta         json.RawMessage `json:"_meta,omitempty"`
 					Protocol     string          `json:"protocolVersion"`
 					Capabilities json.RawMessage `json:"capabilities"`
 					ClientInfo   json.RawMessage `json:"clientInfo"`
 				}
-				if err := decodeStrict(r.Params, &p); err != nil || p.Protocol == "" || len(p.Capabilities) == 0 || len(p.ClientInfo) == 0 {
-					re = &rpcError{-32602, "invalid initialize parameters"}
+				if err := decodeStrict(r.Params, &p); err != nil || p.Protocol == "" || len(p.Protocol) > 64 || !validCapabilities(p.Capabilities) || !validClientInfo(p.ClientInfo) || !validLegacyMeta(p.Meta) {
+					re = &rpcError{Code: -32602, Message: "invalid initialize parameters"}
 				} else {
 					proto := p.Protocol
 					if proto != "2025-06-18" && proto != "2025-11-25" {
@@ -202,23 +283,25 @@ func serveScoped(ctx context.Context, s *scopedSession, mcp bool, in io.Reader, 
 					initialized = true
 				}
 			case !ready:
-				re = &rpcError{-32002, "initialize first"}
+				re = &rpcError{Code: -32002, Message: "initialize first"}
 			case mcp && r.Method == "tools/list":
 				var p struct {
-					Cursor string `json:"cursor,omitempty"`
+					Cursor string          `json:"cursor,omitempty"`
+					Meta   json.RawMessage `json:"_meta,omitempty"`
 				}
-				if err := decodeStrict(r.Params, &p); err != nil || p.Cursor != "" {
-					re = &rpcError{-32602, "invalid cursor"}
+				if err := decodeStrict(r.Params, &p); err != nil || p.Cursor != "" || !validLegacyMeta(p.Meta) {
+					re = &rpcError{Code: -32602, Message: "invalid cursor"}
 				} else {
 					result = map[string]any{"tools": toolList(s.writable)}
 				}
 			case mcp && r.Method == "tools/call":
 				var p struct {
+					Meta      json.RawMessage `json:"_meta,omitempty"`
 					Name      string          `json:"name"`
 					Arguments json.RawMessage `json:"arguments"`
 				}
-				if err := decodeStrict(r.Params, &p); err != nil || p.Name == "" {
-					re = &rpcError{-32602, "invalid tool call"}
+				if err := decodeStrict(r.Params, &p); err != nil || p.Name == "" || !validLegacyMeta(p.Meta) {
+					re = &rpcError{Code: -32602, Message: "invalid tool call"}
 					break
 				}
 				val, err := invoke(s, p.Name, p.Arguments)
@@ -234,12 +317,12 @@ func serveScoped(ctx context.Context, s *scopedSession, mcp bool, in io.Reader, 
 				name := map[string]string{"adm/list": "adm_list", "adm/start": "adm_start", "adm/pause": "adm_pause"}[r.Method]
 				val, err := invoke(s, name, r.Params)
 				if err != nil {
-					re = &rpcError{-32001, err.Error()}
+					re = &rpcError{Code: -32001, Message: err.Error()}
 				} else {
 					result = val
 				}
 			default:
-				re = &rpcError{-32601, "method unavailable"}
+				re = &rpcError{Code: -32601, Message: "method unavailable"}
 			}
 			if err := respond(r.ID, result, re); err != nil {
 				return err
@@ -256,6 +339,7 @@ func runScoped(ctx context.Context, args []string, mcp bool, in io.Reader, out, 
 	fs.SetOutput(logs)
 	state := fs.String("state", "", "existing private queue directory")
 	root := fs.String("root", "", "explicit existing destination root")
+	modern := fs.Bool("modern-readonly", false, "opt in to restricted stateless MCP 2026-07-28 read-only profile")
 	write := fs.Bool("allow-start", false, "permit starting and pausing explicitly approved checksum-bound jobs")
 	jobs := fs.Int("jobs", 2, "maximum active jobs (1-8)")
 	threads := fs.Int("threads", 4, "range workers per job (1-32)")
@@ -269,7 +353,7 @@ func runScoped(ctx context.Context, args []string, mcp bool, in io.Reader, out, 
 		}
 		return 2
 	}
-	if fs.NArg() != 0 || *state == "" || *root == "" || len(ids) == 0 || *capMiB < 0 || *capMiB > 65536 || (*write && *capMiB == 0) {
+	if (*modern && (!mcp || *write)) || fs.NArg() != 0 || *state == "" || *root == "" || len(ids) == 0 || *capMiB < 0 || *capMiB > 65536 || (*write && *capMiB == 0) {
 		fmt.Fprintln(logs, "Explicit state, root, IDs and write limit required")
 		return 2
 	}
@@ -317,7 +401,7 @@ func runScoped(ctx context.Context, args []string, mcp bool, in io.Reader, out, 
 		fmt.Fprintln(logs, err)
 		return 2
 	}
-	err = serveScoped(ctx, s, mcp, in, out)
+	err = serveScopedProfile(ctx, s, mcp, *modern, in, out)
 	closeErr := s.close()
 	if closeErr != nil {
 		fmt.Fprintln(logs, closeErr)

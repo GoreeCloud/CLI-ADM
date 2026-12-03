@@ -1,5 +1,12 @@
 # Changelogs
 
+## 0.6.2-dev — MCP hardening, local candidate
+
+- Reject duplicate JSON names and folded aliases at any depth, and bound JSON bytes, nesting and tokens.
+- Accept bounded legacy MCP request metadata without authorization effects.
+- Opt-in restricted stateless MCP 2026-07-28 read-only discovery/list/call profile; reject write-enabled launch and unsupported versions.
+- Four new top-level regression tests (59 entries including subprocess helper). Local qualification only; no external SDK or live Mesh acceptance.
+
 ## 0.6.1-dev — Android compatibility patch, local candidate
 
 - Physical OnePlus Nord N200, Android 17 ARM64 non-root ADB qualification identified 16 failing baseline test entries caused by denied hard-link publication.

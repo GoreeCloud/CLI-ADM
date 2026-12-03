@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.6.1-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.6.2-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -64,7 +64,7 @@ For a write-enabled session, enroll each job with a trusted expected SHA-256 and
 ./gc-adm mcp --state ./private-queue --root ./downloads --allow-id 1 --allow-start --max-mib 1024 --jobs 2 --threads 4
 ```
 
-The API exposes `adm/list`, `adm/start` and `adm/pause`. MCP supports the 2025-06-18 and 2025-11-25 handshake-era subset (initialize, initialized notification, ping, tools/list and tools/call). It advertises adm_list by default and adm_start/adm_pause only in write-enabled sessions. Use a compatible client; current modern MCP discovery is not implemented. No network listener, third-party MCP host acceptance or deployed Mesh integration is claimed.
+The API exposes `adm/list`, `adm/start` and `adm/pause`. MCP supports the 2025-06-18 and 2025-11-25 handshake-era subset (initialize, initialized notification, ping, tools/list and tools/call). It advertises adm_list by default and adm_start/adm_pause only in write-enabled sessions. Legacy request metadata is accepted within a 4 KiB limit and ignored for authorization. A separate opt-in modern read-only profile implements a restricted 2026-07-28 stateless subset. No network listener, third-party MCP host acceptance or deployed Mesh integration is claimed.
 
 Starting returns admission, not completion; pause returns stopping until the worker has settled. Poll list to inspect state. Starting a paused job resumes verified segmented work or restarts a full stream. Session closure cancels and waits for active jobs, persisting paused, complete or uncertain state. Crash-left running states require local review. Cross-origin redirects are denied for scoped jobs. Same-origin responses remain untrusted; expected checksums are mandatory.
 
@@ -160,3 +160,9 @@ Project records: [changelogs](docs/CHANGELOGS.md), [implemented features](docs/I
 ## Android ARM64 hardware qualification
 
 An Android-targeted CLI binary (not an APK) was compiled with Go 1.27.4, GOOS=android, GOARCH=arm64 and CGO_ENABLED=0. On the owner-authorized OnePlus Nord N200 (DE2117), Android 17, non-root ADB shell, the 0.6.0-dev baseline passed 37 of 53 top-level test entries. Android denied hard-link publication. The 0.6.1-dev patch retains the existing hard-link path and falls back on Android ARM64 to kernel renameat2(RENAME_NOREPLACE) for unsupported or denied hard links. There is no ordinary replacement-rename fallback. Both source and destination directories are synced before recovery cleanup after a move; a durability error reports possible publication, not successful completion. The fixed code passed 55 top-level test entries on physical hardware (including subprocess helper), and Linux AMD64 race detection. No APK, persistent phone installation, app sandbox, shared-storage, or native Linux ARM64 hardware acceptance is claimed.
+
+## Modern MCP read-only qualification
+
+`gc-adm mcp --modern-readonly --state ./private-queue --root ./downloads --allow-id 1` selects the restricted 2026-07-28 stdio profile; it is incompatible with --allow-start. Supports server/discover, ping, tools/list and adm_list through tools/call. Every request independently validates protocol-version and client-capabilities metadata, with optional bounded clientInfo; replies use complete result envelopes and serverInfo metadata. Client metadata never chooses scope. Unsupported protocol versions receive a bounded version error. No subscriptions, extensions, multi-round-trip input, write tools, pagination, HTTP or SDK conformance claim. The legacy handshake profile remains default. See the [official specification](https://modelcontextprotocol.io/specification/2026-07-28/basic).
+
+Strict JSON input validation rejects duplicate keys including escaped and case-fold-equivalent forms at any depth, invalid UTF-8, trailing values, frames over 64 KiB and excessive nesting/tokens. Legacy MCP params._meta is bounded to 4 KiB, checked for a valid progress token if present, and discarded rather than logged, forwarded or used for authorization. Modern reserved metadata is not interpreted as legacy authorization.

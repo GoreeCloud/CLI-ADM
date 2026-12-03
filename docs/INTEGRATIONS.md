@@ -5,7 +5,7 @@ The native Go engine uses the standard library, Linux filesystem primitives and 
 | Integration | Qualification and boundary |
 | --- | --- |
 | GoreeCloud UI | Plain text terminal interface with no color dependency; centralized terminal design qualification pending. |
-| GoreeCloud Mesh | Owner-local JSON-RPC API and handshake-era MCP subset tested in isolated candidate; Mesh integration and live host acceptance pending. |
+| GoreeCloud Mesh | Owner-local JSON-RPC API, legacy MCP and opt-in stateless 2026-07-28 read-only MCP subsets tested locally; source-pinned Mesh, external SDK and live host acceptance pending. |
 | GoreeCloud Identity | Local OS principal plus launch-approved exact queue IDs and root control current candidate; Identity authorization required before remote access, not implemented. |
 | GoreeShield | Private state directory, redacted queue listing, no telemetry, no URL queries in persistent queues; encryption/retention integration pending. |
 | Wardveil | Transport/identity/checksum controls and recovery safeguards; no live malware scanner or Wardveil policy integration claimed. |
@@ -19,3 +19,5 @@ Protocol references: [RFC 5854 Metalink v4](https://www.rfc-editor.org/rfc/rfc58
 Native anonymous FTP and explicit FTPS (RFC 4217 TLS protection and RFC 2428 EPSV) implemented and locally fixture-tested; other FTP modes and SFTP remain open. Cooperative disk budget uses Linux flock/statfs, not a remote service or physical quota.
 
 Android-specific ARM64 CLI execution: verified on physical Android 17 in a non-root ADB shell, using standard Go and Linux kernel no-replace rename fallback. This is not an Android app or an installed service.
+
+Modern protocol reference: [2026-07-28 base](https://modelcontextprotocol.io/specification/2026-07-28/basic), [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) and [version negotiation](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning). Restricted owner-local profile only; no production integration or Identity assurance.

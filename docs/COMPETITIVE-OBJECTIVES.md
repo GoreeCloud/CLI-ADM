@@ -11,4 +11,4 @@ Comparison targets for future measured evaluation: aria2 (multi-protocol CLI), c
 | Privacy | No telemetry by default, minimized local metadata, owner-controlled state and no credential leakage. |
 | Usability | Accessible non-color-dependent CLI, progress, queue and documented failure recovery. |
 
-Current gap: no published comparative throughput measurements, multi-protocol parity, remote integration or Stable release.
+Current gap: no published comparative throughput measurements, multi-protocol parity, remote integration or Stable release. Local scoped legacy and restricted modern read-only MCP qualification is not evidence of third-party client interoperability.
