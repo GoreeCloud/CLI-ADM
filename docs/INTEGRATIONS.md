@@ -17,3 +17,5 @@ Keep credentials out of source, documentation, logs and queue metadata. Do not e
 Protocol references: [RFC 5854 Metalink v4](https://www.rfc-editor.org/rfc/rfc5854), [RFC 4918 WebDAV](https://www.rfc-editor.org/rfc/rfc4918). Restricted subsets locally tested against synthetic fixtures; no production provider integration claimed.
 
 Native anonymous FTP and explicit FTPS (RFC 4217 TLS protection and RFC 2428 EPSV) implemented and locally fixture-tested; other FTP modes and SFTP remain open. Cooperative disk budget uses Linux flock/statfs, not a remote service or physical quota.
+
+Android-specific ARM64 CLI execution: verified on physical Android 17 in a non-root ADB shell, using standard Go and Linux kernel no-replace rename fallback. This is not an Android app or an installed service.

@@ -1,5 +1,11 @@
 # Changelogs
 
+## 0.6.1-dev — Android compatibility patch, local candidate
+
+- Physical OnePlus Nord N200, Android 17 ARM64 non-root ADB qualification identified 16 failing baseline test entries caused by denied hard-link publication.
+- Added Android ARM64 atomic no-overwrite renameat2 fallback, source-directory durability sync and two publication collision tests.
+- Fixed implementation passed 55 top-level tests on the actual phone and Linux AMD64 race testing. No release or persistent phone installation.
+
 ## 0.6.0-dev — local candidate
 
 - Added opt-in cross-process cooperative disk-budget leases, crash reclamation and shared CLI/queue/API admission.

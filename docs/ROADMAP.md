@@ -11,3 +11,5 @@ No official Stable version exists. Do not imply parity with established download
 Phase 4 update: 0.5.0-dev local candidate adds bounded Metalink v4 and WebDAV discovery. FTP/FTPS/SFTP, media/P2P and broader live interoperability remain open.
 
 0.6.0-dev local candidate: cooperative cross-process resource admission and anonymous FTP/explicit FTPS implemented. No published release or live provider acceptance.
+
+0.6.1-dev: physical Android ARM64 CLI qualification and no-overwrite publication fix. Protected main and Stable remain unchanged.

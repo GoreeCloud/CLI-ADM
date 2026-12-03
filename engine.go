@@ -595,7 +595,8 @@ func publishAssembled(ctx context.Context, dir, out, expected string) (string, e
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
-	if err = os.Link(p, out); err != nil {
+	moved, err := publishNoReplace(p, out)
+	if err != nil {
 		return "", fmt.Errorf("atomic no-overwrite publish failed: %w", err)
 	}
 	// A durable parent directory entry is required before discarding recovery data.
@@ -605,7 +606,18 @@ func publishAssembled(ctx context.Context, dir, out, expected string) (string, e
 		parent.Close()
 	}
 	if err != nil {
-		return sum, errors.New("output published but directory sync failed; recovery retained")
+		return sum, errors.New("output published but directory sync failed; inspect output and retained state")
+	}
+	// A rename changes both source and destination directory entries.
+	if moved {
+		source, e := os.Open(dir)
+		if e == nil {
+			e = source.Sync()
+			source.Close()
+		}
+		if e != nil {
+			return sum, errors.New("output published but source directory sync failed; inspect output and retained state")
+		}
 	}
 	if err = cleanupWork(dir); err != nil {
 		return sum, errors.New("output published; recovery cleanup failed")

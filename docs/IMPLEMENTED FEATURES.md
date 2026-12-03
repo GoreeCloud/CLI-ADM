@@ -1,6 +1,6 @@
 # Implemented features
 
-0.6.0-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
+0.6.1-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
 
 | Capability | Evidence and limits |
 | --- | --- |
@@ -20,3 +20,5 @@ Authenticated HTTPS Basic/bearer and ordered mirror failover passed synthetic TL
 Metalink v4 selected-file inspection and HTTPS downloads with independent digest, exact declared size and approved origins; WebDAV read-only direct-child discovery with Basic/bearer option and bounded XML. Synthetic TLS fixtures and manifest failover tested.
 
 Cross-process cooperative disk budget verified with a real child process and abrupt termination. Native anonymous FTP and explicit FTPS stream download verified against local protocol fixtures. No global physical allocation, implicit FTPS, FTP resume or live provider qualification.
+
+Android ARM64 ADB-shell execution and 55-test hardware qualification passed with the atomic no-overwrite publication fallback. Android application packaging and shared-storage acceptance remain unqualified.

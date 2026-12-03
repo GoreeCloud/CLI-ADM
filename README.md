@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.6.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.6.1-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -156,3 +156,7 @@ This is not Stable. Native Linux filesystems with hard-link, flock and directory
 See SECURITY.md for threat boundaries. Report issues without private URLs or credentials.
 
 Project records: [changelogs](docs/CHANGELOGS.md), [implemented features](docs/IMPLEMENTED%20FEATURES.md), [planned features](docs/PLANNED%20FEATURES.md), [roadmap](docs/ROADMAP.md), [competitive objectives](docs/COMPETITIVE-OBJECTIVES.md), and [integrations](docs/INTEGRATIONS.md).
+
+## Android ARM64 hardware qualification
+
+An Android-targeted CLI binary (not an APK) was compiled with Go 1.27.4, GOOS=android, GOARCH=arm64 and CGO_ENABLED=0. On the owner-authorized OnePlus Nord N200 (DE2117), Android 17, non-root ADB shell, the 0.6.0-dev baseline passed 37 of 53 top-level test entries. Android denied hard-link publication. The 0.6.1-dev patch retains the existing hard-link path and falls back on Android ARM64 to kernel renameat2(RENAME_NOREPLACE) for unsupported or denied hard links. There is no ordinary replacement-rename fallback. Both source and destination directories are synced before recovery cleanup after a move; a durability error reports possible publication, not successful completion. The fixed code passed 55 top-level test entries on physical hardware (including subprocess helper), and Linux AMD64 race detection. No APK, persistent phone installation, app sandbox, shared-storage, or native Linux ARM64 hardware acceptance is claimed.
