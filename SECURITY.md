@@ -23,3 +23,5 @@ Android ARM64 atomic publication uses renameat2(RENAME_NOREPLACE) only when hard
 JSON request, credential and active-budget decoders reject duplicate keys (including case-fold-equivalent aliases), invalid UTF-8, trailing values and excessive input complexity. MCP metadata is bounded and non-authoritative. The opt-in 2026-07-28 profile is read-only and retains explicit owner-launch job IDs and root scope; it does not authenticate a client identity or grant remote access. Legacy writes remain separately opt-in and checksum-bound.
 
 Modern logLevel is syntax-validated and discarded; it cannot enable telemetry, notifications, authorization, or private output.
+
+The independent qualification/mcp-sdk module is not a CLI runtime dependency. Keep it in a network-disabled isolated fixture with verified binary, pinned reviewed module cache and no private data. The Go SDK v1.9.0 graph has a Windows-specific x/sys advisory (GO-2026-5024); affected package was not in the Linux build. Recheck advisories, licenses and imports before running or upgrading; no Windows or redistribution acceptance.

@@ -1,11 +1,11 @@
 # Integrations
 
-The native Go engine uses the standard library, Linux filesystem primitives and HTTP(S). No external Go modules, server daemon or external download manager are required. GitHub Actions uses a pinned checkout action; hosted CI is evidence for the exact candidate only.
+The native Go engine uses the standard library, Linux filesystem primitives and HTTP(S). No external Go modules, server daemon or external download manager are required for the native executable. The separate SDK qualification module is development-only. GitHub Actions uses a pinned checkout action; hosted CI is evidence for the exact candidate only.
 
 | Integration | Qualification and boundary |
 | --- | --- |
 | GoreeCloud UI | Plain text terminal interface with no color dependency; centralized terminal design qualification pending. |
-| GoreeCloud Mesh | Owner-local JSON-RPC API, legacy MCP and opt-in stateless 2026-07-28 read-only MCP subsets tested locally; source-pinned Mesh, external SDK and live host acceptance pending. |
+| GoreeCloud Mesh | Owner-local JSON-RPC API, legacy MCP and opt-in stateless 2026-07-28 read-only MCP subsets tested locally. Official Go SDK v1.9.0 read-only stdio accepted both 2025-11-25 and 2026-07-28; source-owned Mesh and live host acceptance pending. |
 | GoreeCloud Identity | Local OS principal plus launch-approved exact queue IDs and root control current candidate; Identity authorization required before remote access, not implemented. |
 | GoreeShield | Private state directory, redacted queue listing, no telemetry, no URL queries in persistent queues; encryption/retention integration pending. |
 | Wardveil | Transport/identity/checksum controls and recovery safeguards; no live malware scanner or Wardveil policy integration claimed. |
@@ -23,3 +23,5 @@ Android-specific ARM64 CLI execution: verified on physical Android 17 in a non-r
 Modern protocol reference: [2026-07-28 base](https://modelcontextprotocol.io/specification/2026-07-28/basic), [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) and [version negotiation](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning). Restricted owner-local profile only; no production integration or Identity assurance.
 
 Source review: Mesh synthetic stateless dispatcher is restricted to mesh__*__status_read synthetic names and canonical fictional status results. Do not feed real CLI queue rows into that synthetic bridge; a separate owner-approved, pinned adapter and privacy projection are required. The July 2026 base specification defines logLevel as optional; CLI-ADM validates its enumeration without logging, and rejects removed modern ping. Legacy ping remains available.
+
+Independent SDK evidence: [qualification fixture](../qualification/mcp-sdk/README.md), upstream v1.9.0 commit a6e937f87440453759a4f21604ee9640372d350d, CLI executable from protected source 33459e5. Linux AMD64 sandbox with no network/home, exact negotiated versions, explicit denial plus follow-up read and unchanged queue. All 12 downloaded modules checksum-verified; OSV found GO-2026-5024 only in x/sys v0.41.0 Windows package, absent from Linux imports. This does not authorize Windows deployment or dependency redistribution; SDK license transition and notices remain separate. No SDK code bundled with CLI-ADM.
