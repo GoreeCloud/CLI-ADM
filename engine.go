@@ -24,7 +24,9 @@ import (
 type options struct {
 	Threads, Retries int
 	Chunk, Rate      int64
+	MaxBytes         int64
 	AllowHTTP        bool
+	AutoChunk        bool
 	Expected         string
 	Timeout          time.Duration
 }
@@ -92,7 +94,7 @@ func validateURL(raw string, allowHTTP bool) (*url.URL, error) {
 	return u, nil
 }
 func newEngine(o options) (*engine, error) {
-	if o.Threads < 1 || o.Threads > 32 || o.Retries < 0 || o.Retries > 10 || o.Chunk < 1<<20 || o.Chunk > 256<<20 || o.Rate < 0 || o.Timeout <= 0 {
+	if o.Threads < 1 || o.Threads > 32 || o.Retries < 0 || o.Retries > 10 || o.Chunk < 1<<20 || o.Chunk > 256<<20 || o.Rate < 0 || o.MaxBytes < 0 || o.Timeout <= 0 {
 		return nil, errors.New("invalid transfer limits")
 	}
 	if o.Expected != "" {
@@ -131,7 +133,7 @@ func (e *engine) request(ctx context.Context, raw, rg, etag string) (*http.Respo
 	if err != nil {
 		return nil, errors.New("request construction failed")
 	}
-	req.Header.Set("User-Agent", "GoreeCloud-CLI-ADM/0.1.0-dev")
+	req.Header.Set("User-Agent", "GoreeCloud-CLI-ADM/"+version)
 	req.Header.Set("Accept-Encoding", "identity")
 	if rg != "" {
 		req.Header.Set("Range", rg)
@@ -164,7 +166,7 @@ func (e *engine) probe(ctx context.Context, raw string) (identity, string, error
 		return identity{}, final, nil
 	}
 	if res.StatusCode != 206 {
-		return identity{}, "", fmt.Errorf("probe returned HTTP %d", res.StatusCode)
+		return identity{}, "", statusError(res.StatusCode)
 	}
 	p := res.Header.Get("Content-Range")
 	n, err := strconv.ParseInt(strings.TrimPrefix(p, "bytes 0-0/"), 10, 64)
@@ -179,7 +181,11 @@ func (e *engine) probe(ctx context.Context, raw string) (identity, string, error
 	if !strong(tag) {
 		return identity{}, final, nil
 	}
-	return identity{digest(raw + "\x00" + final), tag, n, e.opt.Chunk}, final, nil
+	chunk := e.opt.Chunk
+	if e.opt.AutoChunk {
+		chunk = chooseChunk(n)
+	}
+	return identity{digest(raw + "\x00" + final), tag, n, chunk}, final, nil
 }
 func retry(ctx context.Context, n int, fn func() error) error {
 	var err error
@@ -189,6 +195,10 @@ func retry(ctx context.Context, n int, fn func() error) error {
 		}
 		if err = fn(); err == nil {
 			return nil
+		}
+		var pe permanentError
+		if errors.As(err, &pe) {
+			return err
 		}
 		if i < n {
 			t := time.NewTimer(time.Duration(1<<min(i, 4)) * 250 * time.Millisecond)
@@ -278,10 +288,11 @@ func validSegment(p string, n int64) bool {
 }
 func (e *engine) segment(ctx context.Context, raw, final, dir string, id identity, i int64) error {
 	start := i * id.Chunk
-	end := min(start+id.Chunk-1, id.Size-1)
+	end := start + min(id.Chunk, id.Size-start) - 1
 	name := fmt.Sprintf("part-%08d", i)
 	n := end - start + 1
 	if validSegment(filepath.Join(dir, name), n) {
+		addStaged(ctx, n)
 		return nil
 	}
 	return retry(ctx, e.opt.Retries, func() error {
@@ -290,11 +301,14 @@ func (e *engine) segment(ctx context.Context, raw, final, dir string, id identit
 			return err
 		}
 		defer res.Body.Close()
-		if res.StatusCode != 206 || res.Header.Get("ETag") != id.ETag || res.Request.URL.String() != final || res.Header.Get("Content-Range") != fmt.Sprintf("bytes %d-%d/%d", start, end, id.Size) {
-			return errors.New("range identity or bounds changed; refusing unsafe data")
+		if res.StatusCode != 206 {
+			return statusError(res.StatusCode)
+		}
+		if res.Header.Get("ETag") != id.ETag || res.Request.URL.String() != final || res.Header.Get("Content-Range") != fmt.Sprintf("bytes %d-%d/%d", start, end, id.Size) {
+			return permanent("range identity or bounds changed; refusing unsafe data")
 		}
 		if err := atomicFile(dir, name, func(f *os.File) error {
-			got, err := io.Copy(f, io.LimitReader(pacedReader{ctx, res.Body, e.limiter}, n+1))
+			got, err := io.Copy(f, io.LimitReader(meteredReader{ctx, pacedReader{ctx, res.Body, e.limiter}, false}, n+1))
 			if err != nil {
 				return err
 			}
@@ -309,7 +323,11 @@ func (e *engine) segment(ctx context.Context, raw, final, dir string, id identit
 		if err != nil {
 			return err
 		}
-		return atomicFile(dir, name+".sha256", func(f *os.File) error { _, err := f.WriteString(sum); return err })
+		if err := atomicFile(dir, name+".sha256", func(f *os.File) error { _, err := f.WriteString(sum); return err }); err != nil {
+			return err
+		}
+		addStaged(ctx, n)
+		return nil
 	})
 }
 func (e *engine) parallel(ctx context.Context, raw, final, dir string, id identity) error {
@@ -329,7 +347,10 @@ func (e *engine) parallel(ctx context.Context, raw, final, dir string, id identi
 			return err
 		}
 		for _, entry := range entries {
-			if !strings.HasPrefix(entry.Name(), ".pending-") || !entry.Type().IsRegular() {
+			if entry.Name() == workMarker {
+				continue
+			}
+			if !pendingName.MatchString(entry.Name()) || !entry.Type().IsRegular() {
 				return errors.New("unrecognized recovery state; inspect work directory")
 			}
 			if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil {
@@ -347,7 +368,7 @@ func (e *engine) parallel(ctx context.Context, raw, final, dir string, id identi
 	jobs := make(chan int64)
 	errs := make(chan error, 1)
 	var wg sync.WaitGroup
-	for w := 0; w < e.opt.Threads; w++ {
+	for w := 0; w < min(e.opt.Threads, int(count)); w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -418,10 +439,27 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 		}
 		defer res.Body.Close()
 		if res.StatusCode != 200 {
-			return fmt.Errorf("download returned HTTP %d", res.StatusCode)
+			return statusError(res.StatusCode)
+		}
+		resetStaged(ctx)
+		setTotal(ctx, res.ContentLength)
+		if e.opt.MaxBytes > 0 && res.ContentLength > e.opt.MaxBytes {
+			return permanent("file exceeds configured maximum")
+		}
+		if res.ContentLength > 0 {
+			if err := checkSpace(dir, res.ContentLength); err != nil {
+				return err
+			}
 		}
 		return atomicFile(dir, "assembled", func(f *os.File) error {
-			n, err := io.Copy(f, pacedReader{ctx, res.Body, e.limiter})
+			var reader io.Reader = meteredReader{ctx, pacedReader{ctx, res.Body, e.limiter}, true}
+			if e.opt.MaxBytes > 0 && e.opt.MaxBytes < 1<<63-1 {
+				reader = io.LimitReader(reader, e.opt.MaxBytes+1)
+			}
+			n, err := io.Copy(f, reader)
+			if e.opt.MaxBytes > 0 && n > e.opt.MaxBytes {
+				return permanent("file exceeds configured maximum")
+			}
 			if err != nil {
 				return err
 			}
@@ -455,7 +493,24 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	if err = prepareWork(dir, id); err != nil {
+		return "", err
+	}
+	if err = removePending(dir); err != nil {
+		return "", err
+	}
 	if id.Size > 0 {
+		if e.opt.MaxBytes > 0 && id.Size > e.opt.MaxBytes {
+			return "", permanent("file exceeds configured maximum")
+		}
+		setTotal(ctx, id.Size)
+		// Conservative admission: include staging plus assembly, even on resume.
+		if id.Size > 1<<62-1 {
+			return "", permanent("file too large")
+		}
+		if err := checkSpace(dir, id.Size*2); err != nil {
+			return "", err
+		}
 		err = e.parallel(ctx, raw, final, dir, id)
 	} else {
 		err = e.stream(ctx, raw, dir)
@@ -493,7 +548,7 @@ func (e *engine) download(ctx context.Context, raw, out string) (string, error) 
 	if err != nil {
 		return sum, errors.New("output published but directory sync failed; recovery retained")
 	}
-	if err = os.RemoveAll(dir); err != nil {
+	if err = cleanupWork(dir); err != nil {
 		return sum, errors.New("output published; recovery cleanup failed")
 	}
 	return sum, nil

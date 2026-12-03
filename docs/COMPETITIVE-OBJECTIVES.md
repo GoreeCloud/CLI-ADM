@@ -1,0 +1,14 @@
+# Competitive objectives
+
+Comparison targets for future measured evaluation: aria2 (multi-protocol CLI), curl and wget (HTTP/file transfer workflows), and established graphical download managers (queue and recovery experience). These are benchmark targets, not imported dependencies or a claim of parity.
+
+| Objective | Qualification criterion |
+| --- | --- |
+| Native transfer performance | Reproducible synthetic and authorized public-origin benchmarks with single/parallel connections, bounded resources and exact checksums. |
+| Reliable recovery | Interrupted transfer and abrupt-kill tests with no false completion and no overwriting. |
+| Protocol coverage | Document supported authentication and integrity behavior for each protocol, test independently. |
+| Automation | Stable CLI and scoped API/MCP contracts, deterministic exit codes and machine-readable results. |
+| Privacy | No telemetry by default, minimized local metadata, owner-controlled state and no credential leakage. |
+| Usability | Accessible non-color-dependent CLI, progress, queue and documented failure recovery. |
+
+Current gap: no published comparative throughput measurements, multi-protocol parity, remote integration or Stable release.

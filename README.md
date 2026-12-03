@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.1.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.2.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -25,15 +25,33 @@ Options precede URLs. Examples are illustrative, not live test endpoints.
 ./gc-adm get --sha256 EXPECTED_64_HEX_DIGEST --out image.iso https://example.org/image.iso
 ./gc-adm status image.iso
 ./gc-adm get --json --list - < urls.txt
+./gc-adm get --progress --auto-chunk --max-mib 4096 --out image.iso https://example.org/image.iso
 ./gc-adm get --help
 ```
 
-Create destination directories first. Repeat the same command, same URL and chunk size after interruption to reuse complete, hash-checked segments. Worker count may change. Without a valid strong ETag and correct byte-range behavior, transfers fall back to a full stream and restart from zero; no unsafe partial resume. Changed object identity is refused rather than silently combined. Inspect the owner-only OUTPUT.gcadm work directory before manually removing abandoned recovery state. Do not delete active work or download untrusted executable content without verification. Repeating a completed download will not overwrite it.
+Create destination directories first. Repeat the same command, same URL and chunk size after interruption to reuse complete, hash-checked segments. Worker count may change. Without a valid strong ETag, or if the initial range probe is not supported, transfers use a full stream and restart from zero; malformed range responses fail closed. No unsafe partial resume. Changed object identity is refused rather than silently combined. Marked recovery directories reject unknown entries and clean up only recognized files; legacy segmented state migrates only under exact identity. Old unmarked nonempty stream state requires manual inspection. Inspect the owner-only OUTPUT.gcadm work directory before manually removing abandoned recovery state. Do not delete active work or download untrusted executable content without verification. Repeating a completed download will not overwrite it.
+
+## Persistent queue
+
+Use an explicitly chosen owner-only state directory (created automatically; its parent must exist). This is a foreground runner, not a daemon. Queue metadata contains original HTTPS URLs and local paths; protect the state directory and its backups. Query-bearing URLs are refused; use the direct stdin-list command for sensitive signed URLs. Priority is 0–9, larger first; jobs of equal priority retain insertion order for dispatch. Simultaneous jobs may complete out of order.
+
+```sh
+./gc-adm queue --state ./private-queue add --out first.iso --priority 8 https://example.org/first.iso
+./gc-adm queue --state ./private-queue list
+./gc-adm queue --state ./private-queue pause 1
+./gc-adm queue --state ./private-queue resume 1
+./gc-adm queue --state ./private-queue run --jobs 4 --threads 8 --progress --max-mib 4096
+```
+
+Ctrl-C stops the foreground runner and preserves recovery state. The queue is exclusively locked during execution; pause/resume/remove are offline queue actions. A failed job requires explicit resume. A crash with an existing destination results in an uncertain job, never an automatic completion claim. Inspect the output before removing the queue record or resuming. Removing a queue record does not delete the output or staged files. List output deliberately omits URLs and paths. Queue runs use fixed 8 MiB chunks to preserve restart identity.
+
+Progress reports durable staged bytes for segmented downloads and bytes received for streams, with recent transfer rate and estimated time (unknown if size or rate is unavailable). Verification and assembly can take additional time. Progress goes to stderr, leaving JSON results on stdout. Auto-chunk chooses a deterministic size of 1–256 MiB targeting about 32 pieces; use the same layout option on restart. Workers are capped by the available segment count.
 
 ## Current capabilities
 
 - Concurrent HTTP byte-range workers (1–32 per file) and multi-file jobs (1–16; product capped at 128).
-- Retry with bounded exponential delay, configurable segment size and HTTP request timeout.
+- Retry with bounded exponential delay, configurable or size-selected segment size and HTTP request timeout. HTTP 408, 429 and 5xx retry; other HTTP statuses fail immediately. Range identity violations fail closed.
+- Durable priority queue, offline pause/resume/remove, foreground cancellation, live progress, conservative disk admission and optional per-file size cap (including unknown-length streams).
 - Shared transfer throttling, batch URL input, explicit output names, JSON result records, Ctrl-C cancellation and local recovery status.
 - Strong ETag, exact Content-Range, final URL and byte count validation on segmented transfers; hash-checked persisted chunks.
 - SHA-256 output and optional expected digest, owner-only temporary storage, Linux per-target flock, atomic no-clobber hard-link publication and directory sync.
@@ -42,13 +60,15 @@ Create destination directories first. Repeat the same command, same URL and chun
 
 ## Limitations and security
 
-This is not Stable. Native Linux filesystems with hard-link, flock and directory fsync support are required. Work directories occupy roughly twice final file size during assembly; no free-space preflight yet. Interrupted full-stream transfers restart. A server with a dishonest ETag can provide inconsistent bytes; obtain an independently trusted expected SHA-256 for sensitive downloads. Do not run elevated; destination parent must be trusted. No DRM or access-control bypass. No automatic execution or extraction. HTTPS certificate validation uses system roots. No remote API or network listener. Downloads are initiated by the local OS principal; private/internal destinations are intentionally accessible to that principal.
+This is not Stable. Native Linux filesystems with hard-link, flock and directory fsync support are required. Work directories occupy roughly twice final file size during assembly; known-size transfers get conservative per-file free-space admission. It is not an aggregate reservation: competing downloads/processes may still fill the disk. Resuming a nearly full disk can be conservatively refused. Unknown-length streams have no default size cap; specify --max-mib to limit them. Interrupted full-stream transfers restart. A server with a dishonest ETag can provide inconsistent bytes; obtain an independently trusted expected SHA-256 for sensitive downloads. Do not run elevated; destination parent must be trusted. No DRM or access-control bypass. No automatic execution or extraction. HTTPS certificate validation uses system roots. No remote API or network listener. Downloads are initiated by the local OS principal; private/internal destinations are intentionally accessible to that principal.
 
 ## Planned
 
-1. Live per-job progress, ETA, speed, persistent queue, explicit pause/cancel/reorder, disk budgeting and retry classification.
+1. Active job pause/reorder, durable queue scheduling, aggregate disk reservations, adaptive throughput tuning, scoped local API/MCP.
 2. Safe mirror selection with trusted digest, authenticated sources and scoped credentials, FTP/FTPS/SFTP, WebDAV, Metalink, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
 3. Signed releases, SBOM/provenance, Linux amd64/arm64 installation qualification, packaging and further filesystem/fault-injection tests.
 4. MIPS: GoreeCloud UI terminal accessibility and verified design conventions; Mesh scoped integration; Identity authorization before any remote API; GoreeShield privacy controls and Wardveil verified security scanning hooks. No integration is claimed until tested.
 
 See SECURITY.md for threat boundaries. Report issues without private URLs or credentials.
+
+Project records: [changelogs](docs/CHANGELOGS.md), [implemented features](docs/IMPLEMENTED%20FEATURES.md), [planned features](docs/PLANNED%20FEATURES.md), [roadmap](docs/ROADMAP.md), [competitive objectives](docs/COMPETITIVE-OBJECTIVES.md), and [integrations](docs/INTEGRATIONS.md).

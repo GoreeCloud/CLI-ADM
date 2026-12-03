@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.1.0-dev"
+const version = "0.2.0-dev"
 
 type job struct{ raw, out string }
 type result struct {
@@ -29,7 +29,7 @@ type result struct {
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "GoreeCloud CLI Advanced Download Manager "+version)
-	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm version")
+	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm queue --help | gc-adm version")
 	fmt.Fprintln(w, "Run gc-adm get -help for options. HTTPS by default. No telemetry.")
 }
 func outputName(raw string, allow bool) (string, error) {
@@ -80,6 +80,7 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	threads := fs.Int("threads", 8, "concurrent range workers per download (1–32)")
 	jobs := fs.Int("jobs", 2, "concurrent files (1–16)")
+	autoChunk := fs.Bool("auto-chunk", false, "select deterministic segment size from remote file size")
 	chunk := fs.Int64("chunk-mib", 8, "segment size in MiB (1–256)")
 	rate := fs.Int64("rate-kib", 0, "shared transfer rate limit in KiB/s (0 unlimited)")
 	retries := fs.Int("retries", 3, "retry count per request (0–10)")
@@ -89,6 +90,8 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	list := fs.String("list", "", "newline-delimited URLs, or - for stdin")
 	sha := fs.String("sha256", "", "expected SHA-256 (single URL)")
 	allow := fs.Bool("allow-http", false, "explicitly allow unencrypted HTTP; HTTPS downgrade still denied")
+	progress := fs.Bool("progress", false, "show per-file progress and transfer rate on stderr")
+	maxMiB := fs.Int64("max-mib", 0, "maximum bytes per file in MiB (0 unlimited)")
 	machine := fs.Bool("json", false, "emit a JSON result per job")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -102,11 +105,11 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	raws := append(fs.Args(), more...)
-	if len(raws) == 0 || len(raws) > 10000 || *jobs < 1 || *jobs > 16 || *threads < 1 || *threads > 32 || *jobs**threads > 128 || *chunk < 1 || *chunk > 256 || *rate < 0 || *rate > 1<<30 || (len(raws) > 1 && (*out != "" || *sha != "")) {
+	if len(raws) == 0 || len(raws) > 10000 || *jobs < 1 || *jobs > 16 || *threads < 1 || *threads > 32 || *jobs**threads > 128 || *chunk < 1 || *chunk > 256 || *maxMiB < 0 || *maxMiB > 1<<40 || *rate < 0 || *rate > 1<<30 || (len(raws) > 1 && (*out != "" || *sha != "")) {
 		fmt.Fprintln(stderr, "Invalid download count, limits, or single-file options")
 		return 2
 	}
-	e, err := newEngine(options{Threads: *threads, Retries: *retries, Chunk: *chunk << 20, Rate: *rate << 10, Expected: *sha, AllowHTTP: *allow, Timeout: *timeout})
+	e, err := newEngine(options{Threads: *threads, Retries: *retries, Chunk: *chunk << 20, AutoChunk: *autoChunk, Rate: *rate << 10, Expected: *sha, MaxBytes: *maxMiB << 20, AllowHTTP: *allow, Timeout: *timeout})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
@@ -159,7 +162,9 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 				fmt.Fprintf(stderr, "[%d/%d] Starting\n", i+1, len(targets))
 				mu.Unlock()
 				start := time.Now()
-				sum, err := e.download(ctx, targets[i].raw, targets[i].out)
+				jobCtx, finish := observe(ctx, *progress, i+1, stderr, &mu)
+				sum, err := e.download(jobCtx, targets[i].raw, targets[i].out)
+				finish()
 				mu.Lock()
 				r := result{Job: i + 1, Status: "complete", SHA256: sum}
 				if err != nil {
@@ -210,6 +215,8 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 0
 	case "get":
 		return runGet(ctx, args[1:], out, errOut)
+	case "queue":
+		return runQueue(ctx, args[1:], out, errOut)
 	case "status":
 		if len(args) != 2 {
 			usage(errOut)
