@@ -16,3 +16,5 @@ Current gap: no published comparative throughput measurements, multi-protocol pa
 Independent read-only official Go SDK interoperability is now measured for two MCP revisions, not evidence of full protocol conformance or competitor parity.
 
 Legacy SDK controlled-write fixture adds measured local transfer lifecycle acceptance; remote service integration and competitor benchmarking remain unqualified.
+
+Reproducible development package and scoped manifest-signature fixture provide measured local distribution integrity evidence; no production update ecosystem, signed Stable release or competitor parity claim.

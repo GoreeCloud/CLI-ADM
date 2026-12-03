@@ -26,3 +26,5 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/gc-adm .
           /tmp/gc-adm version
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/gc-adm-arm64 .
+      - name: Development release packaging qualification
+        run: python3 -B qualification/release/test_package.py "$(git rev-parse HEAD)"
