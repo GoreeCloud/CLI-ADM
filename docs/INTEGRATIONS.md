@@ -10,6 +10,6 @@ The native Go engine uses the standard library, Linux filesystem primitives and 
 | GoreeShield | Private state directory, redacted queue listing, no telemetry, no URL queries in persistent queues; encryption/retention integration pending. |
 | Wardveil | Transport/identity/checksum controls and recovery safeguards; no live malware scanner or Wardveil policy integration claimed. |
 | OpenCloud | Retained files and operational documentation remain governed by OpenCloud; no automatic upload or synchronization from CLI-ADM. |
-| Third-party sources | Only directly authorized HTTP(S) origin access qualified; no DRM/access-control bypass. |
+| Third-party sources | Synthetic direct HTTP(S), Basic/bearer and mirror fixtures qualified locally; live service interoperability and vault integration pending. No DRM/access-control bypass. |
 
 Keep credentials out of source, documentation, logs and queue metadata. Do not expose the downloader to untrusted remote callers.

@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.3.0-dev"
+const version = "0.4.0-dev"
 
 type job struct{ raw, out string }
 type result struct {
@@ -29,7 +29,7 @@ type result struct {
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "GoreeCloud CLI Advanced Download Manager "+version)
-	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm queue --help | gc-adm api --help | gc-adm mcp --help | gc-adm version")
+	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm mirror --help | gc-adm queue --help | gc-adm api --help | gc-adm mcp --help | gc-adm version")
 	fmt.Fprintln(w, "Run gc-adm get -help for options. HTTPS by default. No telemetry.")
 }
 func outputName(raw string, allow bool) (string, error) {
@@ -89,6 +89,7 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	dir := fs.String("dir", ".", "existing destination directory")
 	list := fs.String("list", "", "newline-delimited URLs, or - for stdin")
 	sha := fs.String("sha256", "", "expected SHA-256 (single URL)")
+	credentialFile := fs.String("credential-file", "", "owner-only JSON credential for one exact HTTPS URL")
 	allow := fs.Bool("allow-http", false, "explicitly allow unencrypted HTTP; HTTPS downgrade still denied")
 	progress := fs.Bool("progress", false, "show per-file progress and transfer rate on stderr")
 	maxMiB := fs.Int64("max-mib", 0, "maximum bytes per file in MiB (0 unlimited)")
@@ -109,7 +110,19 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "Invalid download count, limits, or single-file options")
 		return 2
 	}
-	e, err := newEngine(options{Threads: *threads, Retries: *retries, Chunk: *chunk << 20, AutoChunk: *autoChunk, Rate: *rate << 10, Expected: *sha, MaxBytes: *maxMiB << 20, AllowHTTP: *allow, Timeout: *timeout})
+	var cred *credential
+	if *credentialFile != "" {
+		if len(raws) != 1 || *allow || *sha == "" || *maxMiB <= 0 || *out == "" {
+			fmt.Fprintln(stderr, "Authenticated download requires one HTTPS URL, explicit output, SHA-256 and maximum size")
+			return 2
+		}
+		cred, err = readCredential(*credentialFile, raws[0])
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 2
+		}
+	}
+	e, err := newEngine(options{Credential: cred, Threads: *threads, Retries: *retries, Chunk: *chunk << 20, AutoChunk: *autoChunk, Rate: *rate << 10, Expected: *sha, MaxBytes: *maxMiB << 20, AllowHTTP: *allow, Timeout: *timeout})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
@@ -215,6 +228,8 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 0
 	case "get":
 		return runGet(ctx, args[1:], out, errOut)
+	case "mirror":
+		return runMirror(ctx, args[1:], out, errOut)
 	case "api", "mcp":
 		return runScoped(ctx, args[1:], args[0] == "mcp", os.Stdin, out, errOut)
 	case "queue":

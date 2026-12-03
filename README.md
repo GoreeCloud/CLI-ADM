@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.3.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
+**Development preview 0.4.0-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies.
 
 ## Build
 
@@ -70,6 +70,24 @@ Starting returns admission, not completion; pause returns stopping until the wor
 
 Conservative per-filesystem session admission accounts for each active job's maximum size, assembly and metadata allowance. It is not physical allocation, does not coordinate with other processes, and can reject a resume on a nearly full disk. Use a trusted owner-controlled destination root, protect queue metadata and obtain an independently trusted digest.
 
+## Authenticated HTTPS downloads
+
+For a single exact query-free HTTPS URL, use an owner-owned mode-0600 JSON credential file located in a trusted private directory. The two supported formats are bearer (`url`, `type` = `bearer`, `token`) and Basic (`url`, `type` = `basic`, `username`, `password`). Create the file using a trusted local editor and keep it outside source repositories and shared folders. Never pass actual secrets as command arguments. The URL must match the file's URL exactly; all redirects are refused in credential mode. A trusted expected SHA-256, explicit output and explicit maximum size are mandatory.
+
+```sh
+gc-adm get --credential-file ./private-credential.json --out archive.zip --sha256 EXPECTED_SHA256 --max-mib 2048 https://example.org/archive.zip
+```
+
+Credentials are held in process memory for the transfer, not enrolled in persistent queues or exposed through API/MCP. The file is plaintext, not a vault. Direct WebDAV file GET may work with Basic or bearer where supported by the server; WebDAV discovery, uploads and protocol-specific interoperability are not qualified.
+
+## Checksum-bound mirror failover
+
+```sh
+gc-adm mirror --out archive.zip --sha256 EXPECTED_SHA256 --max-mib 2048 --url https://mirror1.example.org/archive.zip --url https://mirror2.example.org/archive.zip --progress
+```
+
+Provide two to eight explicitly trusted, distinct query-free HTTPS URLs in preference order and an independently trusted expected SHA-256. Attempts run sequentially, with parallel ranges inside each attempt. Cross-origin redirects are denied. Every mirror has separate recovery state; chunks are never mixed between mirrors. A failed checksum or transfer falls through to the next source, but an existing or possibly published output stops failover. The owner-only OUTPUT.gcmirrors directory retains failed-source state for inspection. Retention across attempts consumes disk space; this is not a global storage reservation. Do not delete active state. Authentication and mirror mode cannot be combined.
+
 ## Current capabilities
 
 - Concurrent HTTP byte-range workers (1–32 per file) and multi-file jobs (1–16; product capped at 128).
@@ -88,7 +106,7 @@ This is not Stable. Native Linux filesystems with hard-link, flock and directory
 ## Planned
 
 1. Active priority reordering, durable scheduling, cross-process disk reservations, adaptive throughput tuning, modern MCP protocol and client interoperability, scoped Mesh integration.
-2. Safe mirror selection with trusted digest, authenticated sources and scoped credentials, FTP/FTPS/SFTP, WebDAV, Metalink, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
+2. Adaptive mirror ranking, scoped credential integration, FTP/FTPS/SFTP, WebDAV discovery, Metalink, BitTorrent/magnet (explicit P2P consent), authorized HLS/DASH media, verified optional adapters.
 3. Signed releases, SBOM/provenance, Linux amd64/arm64 installation qualification, packaging and further filesystem/fault-injection tests.
 4. MIPS: GoreeCloud UI terminal accessibility and verified design conventions; Mesh scoped integration; Identity authorization before any remote API; GoreeShield privacy controls and Wardveil verified security scanning hooks. No integration is claimed until tested.
 

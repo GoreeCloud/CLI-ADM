@@ -1,5 +1,11 @@
 # Changelogs
 
+## 0.4.0-dev — local candidate
+
+- Added exact-URL authenticated HTTPS with owner-only JSON credential file, Basic/bearer support, strict redirect refusal, checksum and size requirements.
+- Added explicit ordered HTTPS mirror failover, mandatory expected checksum and independent source recovery directories.
+- Six new regression tests (32 top-level cases total); Basic and bearer exercised separately. Local candidate, no hosted CI or release.
+
 ## 0.3.0-dev — local candidate
 
 - Added bounded owner-local JSON-RPC API and handshake-era MCP subset for approved queue jobs.

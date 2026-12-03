@@ -28,6 +28,7 @@ type options struct {
 	AllowHTTP        bool
 	AutoChunk        bool
 	SameOrigin       bool
+	Credential       *credential
 	Expected         string
 	Timeout          time.Duration
 }
@@ -104,6 +105,14 @@ func newEngine(o options) (*engine, error) {
 			return nil, errors.New("expected SHA-256 must be 64 hex characters")
 		}
 	}
+	if o.Credential != nil {
+		if o.AllowHTTP || o.Expected == "" || o.MaxBytes <= 0 {
+			return nil, errors.New("authenticated transfers require HTTPS, trusted SHA-256 and explicit size cap")
+		}
+		if err := o.Credential.validate(o.Credential.URL); err != nil {
+			return nil, err
+		}
+	}
 	tr := &http.Transport{
 		DialContext:     (&net.Dialer{Timeout: 20 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}, ForceAttemptHTTP2: true, TLSHandshakeTimeout: 15 * time.Second, ResponseHeaderTimeout: 30 * time.Second,
@@ -112,6 +121,9 @@ func newEngine(o options) (*engine, error) {
 	}
 	c := &http.Client{Transport: tr, Timeout: o.Timeout, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		r.Header.Del("Referer")
+		if o.Credential != nil {
+			return errors.New("authenticated redirects are disabled")
+		}
 		if o.SameOrigin && (r.URL.Scheme != via[0].URL.Scheme || !strings.EqualFold(r.URL.Host, via[0].URL.Host)) {
 			return errors.New("cross-origin redirect blocked by scoped policy")
 		}
@@ -140,6 +152,11 @@ func (e *engine) request(ctx context.Context, raw, rg, etag string) (*http.Respo
 	}
 	req.Header.Set("User-Agent", "GoreeCloud-CLI-ADM/"+version)
 	req.Header.Set("Accept-Encoding", "identity")
+	if e.opt.Credential != nil {
+		if err := e.opt.Credential.apply(req); err != nil {
+			return nil, permanent("credential target mismatch")
+		}
+	}
 	if rg != "" {
 		req.Header.Set("Range", rg)
 	}
@@ -190,7 +207,11 @@ func (e *engine) probe(ctx context.Context, raw string) (identity, string, error
 	if e.opt.AutoChunk {
 		chunk = chooseChunk(n)
 	}
-	return identity{digest(raw + "\x00" + final), tag, n, chunk}, final, nil
+	source := digest(raw + "\x00" + final)
+	if e.opt.Credential != nil {
+		source = digest(source + "\x00authenticated\x00" + strings.ToLower(e.opt.Expected))
+	}
+	return identity{source, tag, n, chunk}, final, nil
 }
 func retry(ctx context.Context, n int, fn func() error) error {
 	var err error
@@ -476,13 +497,15 @@ func (e *engine) stream(ctx context.Context, raw, dir string) error {
 	})
 }
 func (e *engine) download(ctx context.Context, raw, out string) (string, error) {
+	return e.downloadAt(ctx, raw, out, out+".gcadm")
+}
+func (e *engine) downloadAt(ctx context.Context, raw, out, dir string) (string, error) {
 	if _, err := validateURL(raw, e.opt.AllowHTTP); err != nil {
 		return "", err
 	}
 	if _, err := os.Lstat(out); !os.IsNotExist(err) {
 		return "", errors.New("output already exists or cannot be inspected")
 	}
-	dir := out + ".gcadm"
 	lock, err := safeWork(dir)
 	if err != nil {
 		return "", err

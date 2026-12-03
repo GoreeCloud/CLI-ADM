@@ -1,6 +1,6 @@
 # Implemented features
 
-0.3.0-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
+0.4.0-dev local candidate: Go standard-library Linux binary, no external Go module dependencies. See README and source for flags.
 
 | Capability | Evidence and limits |
 | --- | --- |
@@ -11,6 +11,8 @@
 | Safety | HTTPS default, TLS certificate verification, no downgrade, no overwrite, recovery cleanup refuses unknown entries, conservative known-size disk admission and optional size cap. |
 | Automation | Direct-download JSON results and CLI commands; Scoped stdio JSON-RPC API and legacy MCP subset tested locally; no remote access. |
 
-Local 26-case regression suite, race detection and vet passed; Linux AMD64 build executed, ARM64 cross-build only. See exact GitHub CI checks for hosted evidence. Neither production deployment nor Stable designation is established.
+Local 32-case regression suite, race detection and vet passed; Linux AMD64 build executed, ARM64 cross-build only. See exact GitHub CI checks for hosted evidence. Neither production deployment nor Stable designation is established.
 
 Scoped control permits only owner-approved IDs and destination root; writes require expected checksum and explicit size cap. Live pause waits for settled state, resume reuses safe chunks, and shutdown joins jobs. Session-local disk reservations are conservative. No hosted CI for this candidate yet.
+
+Authenticated HTTPS Basic/bearer and ordered mirror failover passed synthetic TLS tests. Both require an independently trusted checksum and size cap. Credentials are never enrolled in queue/RPC, and mirrors never share segments. No public service qualification, vault integration, FTP/SFTP or WebDAV discovery yet.
