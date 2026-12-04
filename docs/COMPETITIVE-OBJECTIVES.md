@@ -26,3 +26,5 @@ Native ARM64 CI provides a separate measured runtime qualification gate, not an 
 Measured representative live segmented interruption/recovery and corruption repair, with publisher integrity and no-clobber. Rate-limited test is not a throughput comparison. No competitor parity claim.
 
 Representative public mirror and Metalink failover now measured against independent checksums, origin scope and size enforcement; no throughput or competitor parity claim.
+
+Measured representative external HTTPS authentication and anonymous explicit FTPS acceptance; no broad provider, throughput or competitor parity claim.

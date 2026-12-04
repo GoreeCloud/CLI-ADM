@@ -78,7 +78,7 @@ For a single exact query-free HTTPS URL, use an owner-owned mode-0600 JSON crede
 gc-adm get --credential-file ./private-credential.json --out archive.zip --sha256 EXPECTED_SHA256 --max-mib 2048 https://example.org/archive.zip
 ```
 
-Credentials are held in process memory for the transfer, not enrolled in persistent queues or exposed through API/MCP. The file is plaintext, not a vault. Direct WebDAV file GET may work with Basic or bearer where supported by the server; WebDAV discovery, uploads and protocol-specific interoperability are not qualified.
+Credentials are held in process memory for the transfer, not enrolled in persistent queues or exposed through API/MCP. The file is plaintext, not a vault. Direct WebDAV file GET may work with Basic or bearer where supported by the server; Read-only WebDAV discovery is implemented and locally fixture-qualified; live provider discovery and uploads are not qualified.
 
 ## Checksum-bound mirror failover
 
@@ -184,3 +184,5 @@ Native Linux ARM64 qualification is now defined in the hosted CI workflow using 
 Representative live HTTPS qualification passed on Linux AMD64: public owner GitHub object and official Go 34192889-byte source archive, four range workers, forced interruption, intact chunk reuse, deliberately corrupted chunk repair, publisher SHA-256, no-clobber and recovery cleanup. See [live HTTPS qualification](qualification/live-https/README.md). Native Linux ARM64 hosted qualification passed PR #8 and post-merge CI (60 race-test entries and signed private install fixture). Both Linux checks required. No runtime change or Stable claim.
 
 Representative public HTTPS mirror and local Metalink v4 live transfers passed December 4: wrong-checksum failover with isolated source state, priority sorting, unapproved origin/independent digest refusal, wrong-size failover to approved second origin, publisher SHA-256 and no-clobber. See qualification/live-https/. Authenticated HTTPS, WebDAV and FTPS live-provider qualification remain open.
+
+Representative live authenticated HTTPS (Basic/Bearer public fictional test values) and anonymous explicit FTPS (NASA SPDF public file, independent HTTPS byte comparison and SHA-256, no-clobber) passed December 4. See qualification/live-https/. Live WebDAV and plaintext FTP remain fixture-only. No production credential, signing or Stable claim.
