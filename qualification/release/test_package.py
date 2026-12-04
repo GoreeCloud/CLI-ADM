@@ -99,6 +99,8 @@ def main(ref):
         rejected(pkg.verify, a, a / "untrusted-allowed", "fixture", ref)
         rejected(pkg.build, ref, a)
         print("PASS manifest tampering, signed noncanonical/duplicate fields, bundled trust and existing output refused")
+        from test_stable_channel import exercise as stable_exercise
+        stable_exercise(d, a, ref, key, trust, rejected, sign)
         from test_install import exercise
         exercise(d, a, key, wrong, trust, ref, rejected, sign)
     assert not d.exists()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline development release packaging and detached-signature verification.
+"""Offline channel-scoped release packaging and detached-signature verification.
 
 Trusted checkout, toolchain, local filesystem and separately provisioned
 allowed-signers file required. Never installs, extracts a received package,
@@ -20,9 +20,18 @@ import tempfile
 
 TARGETS = ("linux-amd64", "linux-arm64", "android-arm64")
 NAMESPACE = "goreecloud-cli-adm-release-v1"
+STABLE_NAMESPACE = "goreecloud-cli-adm-stable-v1"
 MANIFEST = "MANIFEST.json"
 LIMIT = 128 * 1024 * 1024
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def namespace(channel):
+    if channel == "development":
+        return NAMESPACE
+    if channel == "stable":
+        return STABLE_NAMESPACE
+    raise ValueError("unsupported release channel")
 
 
 def command(*args, cwd=ROOT, env=None):
@@ -70,14 +79,21 @@ def archive(files):
     return raw.getvalue()
 
 
-def version_names(version):
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-dev", version):
-        raise ValueError("development versions only")
+def version_names(version, channel="development"):
+    namespace(channel)
+    base = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+    if not isinstance(version, str) or not re.fullmatch(base + ("-dev" if channel == "development" else ""), version):
+        raise ValueError("version does not match expected channel")
     prefix = "gc-adm-" + version + "-"
     return [prefix + target + ".tar.gz" for target in TARGETS] + [prefix + "source.tar.gz"]
 
 
-def build(ref, output):
+def build(ref, output, channel="development", expected_version=None):
+    namespace(channel)
+    if channel == "stable" and expected_version is None:
+        raise ValueError("explicit expected Stable version required")
+    if expected_version is not None:
+        version_names(expected_version, channel)
     if not re.fullmatch(r"[0-9a-f]{40}", ref):
         raise ValueError("exact full source commit required")
     if command("git", "rev-parse", ref + "^{commit}").decode().strip() != ref:
@@ -100,7 +116,9 @@ def build(ref, output):
         if not m:
             raise ValueError("source version not found")
         version = m.group(1)
-        names = version_names(version)
+        names = version_names(version, channel)
+        if expected_version is not None and version != expected_version:
+            raise ValueError("source version mismatch")
         env = dict(os.environ, GOPROXY="off", GOSUMDB="off", GOTOOLCHAIN="local",
                    GOFLAGS="", CGO_ENABLED="0", GOWORK="off", GOENV="off")
         toolchain = command("go", "version", cwd=src, env=env).decode().split()[2]
@@ -119,7 +137,7 @@ def build(ref, output):
                     f = root / name
                     if f.is_file():
                         notices[f"notices/{root.name}-{name}"] = (bounded(f), 0o644)
-        manifest = {"schema": 1, "project": "GoreeCloud/CLI-ADM", "channel": "development",
+        manifest = {"schema": 1, "project": "GoreeCloud/CLI-ADM", "channel": channel,
                     "version": version, "source_commit": ref, "go_toolchain": toolchain, "files": {}}
         for target, name in zip(TARGETS, names):
             osname, arch = target.split("-")
@@ -134,10 +152,15 @@ def build(ref, output):
         write_new(output / names[-1], data)
         manifest["files"][names[-1]] = {"sha256": digest(data), "bytes": len(data)}
         write_new(output / MANIFEST, canonical(manifest))
-    print("UNSIGNED development packages built; detached owner signature required")
+    print(f"UNSIGNED {channel} packages built; detached owner signature required")
 
 
-def verify(directory, allowed_signers, principal, expected_ref, selected_target=None):
+def verify(directory, allowed_signers, principal, expected_ref, selected_target=None, channel="development", expected_version=None):
+    purpose = namespace(channel)
+    if channel == "stable" and expected_version is None:
+        raise ValueError("explicit expected Stable version required")
+    if expected_version is not None:
+        version_names(expected_version, channel)
     if selected_target is not None and selected_target not in TARGETS:
         raise ValueError("unsupported target")
     if not re.fullmatch(r"[0-9a-f]{40}", expected_ref):
@@ -160,7 +183,7 @@ def verify(directory, allowed_signers, principal, expected_ref, selected_target=
         write_new(sig, signature)
         write_new(signers, allowed)
         r = subprocess.run(["ssh-keygen", "-Y", "verify", "-f", str(signers),
-                            "-I", principal, "-n", NAMESPACE, "-s", str(sig)],
+                            "-I", principal, "-n", purpose, "-s", str(sig)],
                            input=raw, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
         if r.returncode:
             raise ValueError("signature not trusted")
@@ -168,10 +191,12 @@ def verify(directory, allowed_signers, principal, expected_ref, selected_target=
     if canonical(obj) != raw or set(obj) != {"schema", "project", "channel", "version", "source_commit", "go_toolchain", "files"}:
         raise ValueError("noncanonical or unknown manifest fields")
     if (type(obj["schema"]) is not int or obj["schema"] != 1 or obj["project"] != "GoreeCloud/CLI-ADM"
-            or obj["channel"] != "development" or obj["source_commit"] != expected_ref
+            or obj["channel"] != channel or obj["source_commit"] != expected_ref
             or not re.fullmatch(r"go[0-9]+\.[0-9]+(?:\.[0-9]+)?", obj["go_toolchain"])):
         raise ValueError("manifest scope mismatch")
-    names = version_names(obj["version"])
+    names = version_names(obj["version"], channel)
+    if expected_version is not None and obj["version"] != expected_version:
+        raise ValueError("manifest version mismatch")
     if not isinstance(obj["files"], dict) or set(obj["files"]) != set(names):
         raise ValueError("unexpected artifact names")
     selected_name = names[TARGETS.index(selected_target)] if selected_target else None
@@ -185,7 +210,7 @@ def verify(directory, allowed_signers, principal, expected_ref, selected_target=
             raise ValueError("artifact integrity mismatch")
         if name == selected_name:
             selected = data
-    print("PASS signature, expected source commit, development channel and all four package hashes")
+    print(f"PASS signature, expected source commit, {channel} channel and all four package hashes")
     return obj, selected
 
 
@@ -201,11 +226,14 @@ def main():
     v.add_argument("--allowed-signers", required=True)
     v.add_argument("--principal", required=True)
     v.add_argument("--source-ref", required=True)
+    for subparser in (b, v):
+        subparser.add_argument("--channel", choices=("development", "stable"), default="development")
+        subparser.add_argument("--expected-version")
     a = p.parse_args()
     if a.action == "build":
-        build(a.source_ref, a.output)
+        build(a.source_ref, a.output, a.channel, a.expected_version)
     else:
-        verify(a.directory, a.allowed_signers, a.principal, a.source_ref)
+        verify(a.directory, a.allowed_signers, a.principal, a.source_ref, channel=a.channel, expected_version=a.expected_version)
 
 
 if __name__ == "__main__":

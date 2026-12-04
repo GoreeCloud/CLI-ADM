@@ -1,6 +1,6 @@
-# Offline development release packaging
+# Offline channel-scoped release packaging
 
-This is a development-only packaging and verification tool. It produces three
+Development remains the default packaging and verification channel. It produces three
 native CLI archives (Linux AMD64, Linux ARM64, Android ARM64) and a source
 archive, plus canonical MANIFEST.json containing exact source commit, version,
 toolchain, development channel, file sizes and SHA-256 hashes. The packager itself does not
@@ -71,3 +71,23 @@ providers, signed production distribution, secure installation/rollback
 and applicable MIPS acceptance remain open.
 
 See [private signed installation and proposed signing trust model](INSTALL.md). The integrated fixture now also qualifies explicit reverified activation/rollback, signer overlap and withdrawal, no-clobber, lock and deactivation in a disposable Linux AMD64 prefix. No default installation or production trust.
+
+
+## Explicit Stable channel (qualification mechanism, not a release)
+
+Stable requires a separately reviewed exact commit whose native source
+version is numeric MAJOR.MINOR.PATCH, an explicit matching
+`--channel stable --expected-version VERSION`, and a detached signature
+with namespace `goreecloud-cli-adm-stable-v1`. Verification independently
+requires the expected version, commit and purpose-authorized trust.
+Development manifests, development-purpose signatures, and prerelease
+versions are refused; existing development verification is unchanged.
+The owner must separately approve the Stable signing purpose and provision
+its independent trust record. A signature authenticates bytes, not release
+readiness. Do not sign, publish or promote until mandatory acceptance gates
+have passed. The actual native version remains 0.6.3-dev.
+
+The disposable test builds a real synthetic numeric-version native source
+in a temporary repository, signs only with fixture keys, rejects cross-channel
+use and exercises private native install/deactivate. It never uses an owner key
+or creates an official release. See INSTALL.md for prefix isolation.
