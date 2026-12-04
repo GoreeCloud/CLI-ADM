@@ -1,5 +1,12 @@
 # Changelogs
 
+## 0.6.3 — unsigned Stable qualification candidate (not released)
+
+- Candidate numeric version only; no runtime feature expansion beyond qualified 0.6.3-dev.
+- Explicit Stable channel, exact version/commit, separate signature purpose and private install prefix; native CI retains development regression and exact numeric-version package tests.
+- Proposed owner-local scope: no hosted listener, production MIPS claim, default installation or official release until applicable gates and founder decisions are verified. No provider-mode or integration deferral assumed.
+- Final production trust, signature, source/package acceptance, live-provider and applicable MIPS/operational gates remain open.
+
 ## 0.6.3-dev — modern MCP wire corrections, protected development preview
 
 - Extended independent Go SDK v1.9.0 qualification to the legacy write-enabled stdio profile using isolated TLS loopback; pause/restart, checksum, scope, no-overwrite and durable outcomes passed. No native runtime changes.

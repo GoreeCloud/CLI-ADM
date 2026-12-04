@@ -31,6 +31,11 @@ def exercise(d, dev, dev_ref, key, dev_trust, rejected, sign):
     # native source comes from the exact reviewed development commit.
     p = src / "qualification/release/package.py"
     p.write_bytes((pkg.ROOT / "qualification/release/package.py").read_bytes())
+    # Exact approved assets are part of the synthetic source too; historical
+    # development source and its signed package stay untouched.
+    (src / "identity").mkdir(exist_ok=True)
+    for name in pkg.IDENTITY_HASHES:
+        (src / name).write_bytes((pkg.ROOT / name).read_bytes())
     main = src / "main.go"
     content, count = re.subn(r'^const version = "[^"]+"$', 'const version = "' + version + '"', main.read_text(), flags=re.M)
     assert count == 1

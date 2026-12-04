@@ -107,14 +107,14 @@ func queueOutputOK(dir, out string) bool {
 	return !strings.HasSuffix(out, ".gcadm") && !strings.HasSuffix(out, ".gcmirrors") && filepath.Base(out) != "." && filepath.Base(out) != "/"
 }
 func queueHelp(w io.Writer) {
-	fmt.Fprintln(w, "Usage: gc-adm queue --state PRIVATE_DIR add --out FILE [--priority 0-9] [--sha256 HEX] HTTPS_URL")
-	fmt.Fprintln(w, "       gc-adm queue --state PRIVATE_DIR list | pause ID | resume ID | remove ID")
-	fmt.Fprintln(w, "       gc-adm queue --state PRIVATE_DIR run [--jobs N] [--threads N] [--max-mib N] [--progress]")
-	fmt.Fprintln(w, "Queue URLs are persisted locally; query-bearing URLs are refused. Stop a running queue with Ctrl-C.")
+	helpLine(w, "Usage: gc-adm queue --state PRIVATE_DIR add --out FILE [--priority 0-9] [--sha256 HEX] HTTPS_URL")
+	helpLine(w, "       gc-adm queue --state PRIVATE_DIR list | pause ID | resume ID | remove ID")
+	helpLine(w, "       gc-adm queue --state PRIVATE_DIR run [--jobs N] [--threads N] [--max-mib N] [--progress]")
+	helpLine(w, "Queue URLs are persisted locally; query-bearing URLs are refused. Stop a running queue with Ctrl-C.")
 }
 func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 	fs := flag.NewFlagSet("queue", flag.ContinueOnError)
-	fs.SetOutput(logs)
+	compactFlagHelp(fs, logs)
 	state := fs.String("state", "", "private queue directory (parent must exist)")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -124,7 +124,64 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 		return 2
 	}
 	a := fs.Args()
-	if len(a) == 0 || *state == "" {
+	if len(a) == 0 {
+		queueHelp(logs)
+		return 2
+	}
+	// Parse command-specific flags before resolving, opening or locking
+	// any state path. Help must be usable even with no queue or a busy one.
+	var dest, sha, budget *string
+	var pri, jobs, threads *int
+	var maxMiB *int64
+	var progress *bool
+	var addURL string
+	switch a[0] {
+	case "add":
+		f := flag.NewFlagSet("queue add", flag.ContinueOnError)
+		compactFlagHelp(f, logs)
+		dest = f.String("out", "", "destination file")
+		pri = f.Int("priority", 5, "priority (0-9, higher first)")
+		sha = f.String("sha256", "", "expected SHA-256")
+		if err := f.Parse(a[1:]); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0
+			}
+			return 2
+		}
+		if f.NArg() != 1 || *dest == "" || *pri < 0 || *pri > 9 {
+			return 2
+		}
+		addURL = f.Arg(0)
+	case "run":
+		f := flag.NewFlagSet("queue run", flag.ContinueOnError)
+		compactFlagHelp(f, logs)
+		jobs = f.Int("jobs", 2, "simultaneous files (1-16)")
+		threads = f.Int("threads", 8, "range workers (1-32)")
+		budget = f.String("budget-dir", "", "existing private shared disk budget directory")
+		maxMiB = f.Int64("max-mib", 0, "maximum file MiB (0 unlimited)")
+		progress = f.Bool("progress", false, "print live progress")
+		if err := f.Parse(a[1:]); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0
+			}
+			return 2
+		}
+		if f.NArg() != 0 || *jobs < 1 || *jobs > 16 || *threads < 1 || *threads > 32 || *jobs**threads > 128 || *maxMiB < 0 || *maxMiB > 1<<40 {
+			return 2
+		}
+	case "list", "pause", "resume", "remove":
+		if len(a) == 2 && (a[1] == "-h" || a[1] == "--help" || a[1] == "-help") {
+			queueHelp(out)
+			return 0
+		}
+		if (a[0] == "list" && len(a) != 1) || (a[0] != "list" && len(a) != 2) {
+			return 2
+		}
+	default:
+		queueHelp(logs)
+		return 2
+	}
+	if *state == "" {
 		queueHelp(logs)
 		return 2
 	}
@@ -158,21 +215,10 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 	}
 	switch a[0] {
 	case "add":
-		f := flag.NewFlagSet("queue add", flag.ContinueOnError)
-		f.SetOutput(logs)
-		dest := f.String("out", "", "destination file")
-		pri := f.Int("priority", 5, "priority (0-9, higher first)")
-		sha := f.String("sha256", "", "expected SHA-256")
-		if err := f.Parse(a[1:]); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return 0
-			}
+		if len(q.Items) >= 10000 || q.Next == int(^uint(0)>>1) {
 			return 2
 		}
-		if f.NArg() != 1 || *dest == "" || *pri < 0 || *pri > 9 || len(q.Items) >= 10000 || q.Next == int(^uint(0)>>1) {
-			return 2
-		}
-		raw := f.Arg(0)
+		raw := addURL
 		u, err := validateURL(raw, false)
 		if err != nil || u.RawQuery != "" || u.ForceQuery || len(raw) > 4096 {
 			fmt.Fprintln(logs, "Queue requires HTTPS URL without query or credentials")
@@ -257,22 +303,7 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 		}
 		return 2
 	case "run":
-		f := flag.NewFlagSet("queue run", flag.ContinueOnError)
-		f.SetOutput(logs)
-		jobs := f.Int("jobs", 2, "simultaneous files (1-16)")
-		threads := f.Int("threads", 8, "range workers (1-32)")
-		budget := f.String("budget-dir", "", "existing private shared disk budget directory")
-		maxMiB := f.Int64("max-mib", 0, "maximum file MiB (0 unlimited)")
-		progress := f.Bool("progress", false, "print live progress")
-		if err := f.Parse(a[1:]); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return 0
-			}
-			return 2
-		}
-		if f.NArg() != 0 || *jobs < 1 || *jobs > 16 || *threads < 1 || *threads > 32 || *jobs**threads > 128 || *maxMiB < 0 || *maxMiB > 1<<40 {
-			return 2
-		}
+
 		budgetPath := ""
 		if *budget != "" {
 			if *maxMiB < 1 || *maxMiB > 65536 {

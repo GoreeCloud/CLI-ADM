@@ -1,6 +1,6 @@
 # GoreeCloud CLI Advanced Download Manager
 
-**Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies in the native executable. A separate development-only SDK qualification module lives under qualification/mcp-sdk/.
+**0.6.3 release candidate — NOT published Stable.** Linux AMD64/ARM64 and Android ARM64 native CLI; final owner signature, mandatory acceptance and supported deployment scope pending. Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies in the native executable. A separate development-only SDK qualification module lives under qualification/mcp-sdk/.
 
 ## Build
 
@@ -78,7 +78,7 @@ For a single exact query-free HTTPS URL, use an owner-owned mode-0600 JSON crede
 gc-adm get --credential-file ./private-credential.json --out archive.zip --sha256 EXPECTED_SHA256 --max-mib 2048 https://example.org/archive.zip
 ```
 
-Credentials are held in process memory for the transfer, not enrolled in persistent queues or exposed through API/MCP. The file is plaintext, not a vault. Direct WebDAV file GET may work with Basic or bearer where supported by the server; Read-only WebDAV discovery is implemented and locally fixture-qualified; live provider discovery and uploads are not qualified.
+Credentials are held in process memory for the transfer, not enrolled in persistent queues or exposed through API/MCP. The file is plaintext, not a vault. Direct WebDAV file GET may work with Basic or bearer where supported by the server; Read-only WebDAV discovery is implemented and locally fixture-qualified; representative live authenticated discovery passed; native authenticated WebDAV retrieval on a live provider and uploads remain unqualified.
 
 ## Checksum-bound mirror failover
 
@@ -106,7 +106,7 @@ gc-adm dav list https://example.org/files/
 gc-adm dav list --credential-file ./private-credential.json https://example.org/files/
 ```
 
-The RFC 4918 subset sends one PROPFIND with Depth: 1 and requests resource type, size, last modified and ETag. It returns JSON for direct children with successful resource-type properties, not the collection itself. Credentials must exactly match the query-free collection URL; redirects, cross-origin paths, traversal, ambiguous encoded path separators and deeper descendants are refused. XML is bounded to 1 MiB, 32 levels and 50,000 tokens; DTDs and external entities are not supported. Discovery does not download files or mutate the server. Obtain an independent file checksum and separately authorize an exact file URL for authenticated GET. No live provider qualification, recursive listing, writes, or full WebDAV interoperability is claimed.
+The RFC 4918 subset sends one PROPFIND with Depth: 1 and requests resource type, size, last modified and ETag. It returns JSON for direct children with successful resource-type properties, not the collection itself. Credentials must exactly match the query-free collection URL; redirects, cross-origin paths, traversal, ambiguous encoded path separators and deeper descendants are refused. XML is bounded to 1 MiB, 32 levels and 50,000 tokens; DTDs and external entities are not supported. Discovery does not download files or mutate the server. Obtain an independent file checksum and separately authorize an exact file URL for authenticated GET. Representative live authenticated discovery passed on the public DLP testing service using its published demonstration credentials. Live authenticated retrieval from a known authorized WebDAV file and OpenCloud-specific interoperability remain unverified. Recursive listing, writes and full WebDAV interoperability are not supported or claimed.
 
 ## Cooperative cross-process disk budgets
 
@@ -129,7 +129,7 @@ gc-adm ftp get --out file.iso --sha256 EXPECTED_SHA256 --max-mib 1024 --progress
 gc-adm ftp get --allow-plaintext --out file.iso --sha256 EXPECTED_SHA256 --max-mib 1024 ftp://example.org/pub/file.iso
 ```
 
-The default requires explicit FTP-over-TLS on the control channel and private TLS on the data channel, with system certificate and hostname validation, TLS 1.2 or later, and no automatic downgrade. Only anonymous binary file retrieval via EPSV is implemented. The data connection uses the existing control peer address, not an arbitrary server-supplied address. Cleartext anonymous FTP requires the explicit --allow-plaintext switch. Both require an independently trusted SHA-256, explicit destination and maximum size. The adapter reuses atomic no-overwrite publication. An interrupted transfer restarts; FTP resume, segmented FTP, implicit FTPS, authenticated FTP accounts, active-mode FTP, directory listing and SFTP are not supported. Local synthetic TLS fixture qualification only.
+The default requires explicit FTP-over-TLS on the control channel and private TLS on the data channel, with system certificate and hostname validation, TLS 1.2 or later, and no automatic downgrade. Only anonymous binary file retrieval via EPSV is implemented. The data connection uses the existing control peer address, not an arbitrary server-supplied address. Cleartext anonymous FTP requires the explicit --allow-plaintext switch. Both require an independently trusted SHA-256, explicit destination and maximum size. The adapter reuses atomic no-overwrite publication. An interrupted transfer restarts; FTP resume, segmented FTP, implicit FTPS, authenticated FTP accounts, active-mode FTP, directory listing and SFTP are not supported. Representative live anonymous explicit FTPS and explicitly opted-in plaintext FTP passed; see qualification/live-https/README.md. No broader FTP compatibility claim.
 
 ## Current capabilities
 
@@ -185,6 +185,10 @@ Representative live HTTPS qualification passed on Linux AMD64: public owner GitH
 
 Representative public HTTPS mirror and local Metalink v4 live transfers passed December 4: wrong-checksum failover with isolated source state, priority sorting, unapproved origin/independent digest refusal, wrong-size failover to approved second origin, publisher SHA-256 and no-clobber. See qualification/live-https/. Authenticated HTTPS, WebDAV and FTPS live-provider qualification remain open.
 
-Representative live authenticated HTTPS (Basic/Bearer public fictional test values) and anonymous explicit FTPS (NASA SPDF public file, independent HTTPS byte comparison and SHA-256, no-clobber) passed December 4. See qualification/live-https/. Live WebDAV and plaintext FTP remain fixture-only. No production credential, signing or Stable claim.
+Representative live authenticated HTTPS (Basic/Bearer public fictional test values) and anonymous explicit FTPS (NASA SPDF public file, independent HTTPS byte comparison and SHA-256, no-clobber) passed December 4. See qualification/live-https/. At that historical checkpoint, live WebDAV and plaintext FTP remained fixture-only; see the later evidence below. No production credential, signing or Stable claim.
 
 December 4 security hardening: bounded budget directory enumeration and record reads; invalid UTF-8 FTP paths/control commands and DAV paths refused; ambiguous duplicate DAV status/collection declarations rejected. Independent read-only rclone WebDAV HTTPS fixture passed in network isolation with fictional credentials. Production OpenCloud interoperability remains unverified.
+
+## Approved product identity
+
+The founder-approved Segment Relay color and monochrome masters are maintained centrally in GoreeCloud/brand-assets; exact pinned distribution copies and separate artwork-rights notice are in [identity/](identity/README.md). Stable packages include them; no graphical launcher or APK is claimed. See the release qualification documentation for verification and remaining release gates.

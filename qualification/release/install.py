@@ -103,7 +103,7 @@ def local_target():
     return "linux-" + arch
 
 
-def package_files(data, target):
+def package_files(data, target, channel="development"):
     # Bound expanded archive before parsing, and never extract archive paths.
     with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as gz:
         raw = gz.read(EXPANDED_LIMIT + 1)
@@ -116,7 +116,7 @@ def package_files(data, target):
             if (len(files) >= 32 or name in files or m.type != tarfile.REGTYPE or
                     m.pax_headers or m.uid != 0 or m.gid != 0 or m.mtime != 0):
                 raise ValueError("unexpected archive member")
-            if name not in ("gc-adm", "README.md", "LICENSE") and not re.fullmatch(r"notices/[A-Za-z0-9.-]{1,80}", name):
+            if name not in ("gc-adm", "README.md", "LICENSE") and name not in pkg.IDENTITY_HASHES and not re.fullmatch(r"notices/[A-Za-z0-9.-]{1,80}", name):
                 raise ValueError("unexpected member path")
             if m.mode != (0o755 if name == "gc-adm" else 0o644):
                 raise ValueError("unexpected file mode")
@@ -132,6 +132,7 @@ def package_files(data, target):
             files[name] = blob
     if not {"gc-adm", "README.md", "LICENSE", "notices/Go-LICENSE", "notices/Go-PATENTS"} <= files.keys():
         raise ValueError("required package members missing")
+    pkg.validate_identity(files, channel, required=True)
     binary = files["gc-adm"]
     expected = {"linux-amd64": 62, "linux-arm64": 183}[target]
     if len(binary) < 64 or binary[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", binary, 18)[0] != expected:
@@ -144,7 +145,14 @@ def existing_matches(p, files):
     private_dir(p / "notices")
     actual = {x.name for x in p.iterdir()}
     notices = {x.name for x in (p / "notices").iterdir()}
-    if actual != {"gc-adm", "README.md", "LICENSE", "notices"} or notices != {n.split("/")[1] for n in files if n.startswith("notices/")}:
+    expected = {"gc-adm", "README.md", "LICENSE", "notices"}
+    identity = {n.split("/")[1] for n in files if n.startswith("identity/")}
+    if identity:
+        expected.add("identity")
+        private_dir(p / "identity")
+        if {x.name for x in (p / "identity").iterdir()} != identity:
+            raise ValueError("retained identity layout changed")
+    if actual != expected or notices != {n.split("/")[1] for n in files if n.startswith("notices/")}:
         raise ValueError("retained release layout changed")
     for name, data in files.items():
         path = p / name
@@ -165,8 +173,8 @@ def activate(prefix, directory, allowed_signers, principal, ref, expected_curren
         if p == bundle or p in bundle.parents or bundle in p.parents or p in trust.parents:
             raise ValueError("installation, package and trust locations must be separate")
         target = local_target()
-        manifest, data = pkg.verify(bundle, trust, principal, ref, selected_target=target, channel=channel, expected_version=expected_version)
-        files = package_files(data, target)
+        manifest, data = pkg.verify(bundle, trust, principal, ref, selected_target=target, channel=channel, expected_version=expected_version, require_identity=True)
+        files = package_files(data, target, channel)
         release = "release-" + manifest["source_commit"] + "-" + pkg.digest(data)
         dest = p / release
         if os.path.lexists(dest):
@@ -176,6 +184,8 @@ def activate(prefix, directory, allowed_signers, principal, ref, expected_curren
                 staging = Path(tmp) / "release"
                 staging.mkdir(mode=0o700)
                 (staging / "notices").mkdir(mode=0o700)
+                if any(n.startswith("identity/") for n in files):
+                    (staging / "identity").mkdir(mode=0o700)
                 for name, blob in files.items():
                     out = staging / name
                     pkg.write_new(out, blob)
@@ -183,6 +193,8 @@ def activate(prefix, directory, allowed_signers, principal, ref, expected_curren
                         out.chmod(0o700)
                         with out.open("rb") as f:
                             os.fsync(f.fileno())
+                if (staging / "identity").exists():
+                    sync_dir(staging / "identity")
                 sync_dir(staging / "notices")
                 sync_dir(staging)
                 existing_matches(staging, files)
