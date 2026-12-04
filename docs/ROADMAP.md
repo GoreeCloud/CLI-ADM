@@ -29,3 +29,5 @@ December 3: private signed development installer and signer overlap/withdrawal f
 December 3: add native Linux ARM64 hosted qualification, preserving AMD64 CI and previous source-pinned rollback fixture. Verify both exact-head jobs and post-merge evidence; then make the new native job required. No Stable claim.
 
 December 3: PR #8 merged at eacec2f; exact-head CI 47228887168 and post-merge CI 47229236589 passed native AMD64 and ARM64. Both native checks mandatory. Public owner HTTPS and official Go archive real segmented crash recovery with deliberate corruption repair passed, see qualification/live-https/. Broader providers, production signing/default installation, Mesh/MIPS and Stable remain open.
+
+December 4: PR #9 merged as 2906b78 after both mandatory exact-head native Linux checks passed; no native runtime changes. Representative live ordered mirror and local Metalink v4 failover passed. Remaining live authenticated HTTPS/WebDAV/FTPS, production signing/default install and MIPS/Stable.

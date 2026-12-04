@@ -65,3 +65,41 @@ the public provider: the live exercise is opt-in and bounded.
 This is representative live HTTPS acceptance, not exhaustive real-provider,
 authenticated HTTPS, WebDAV, Metalink/mirror, FTP/FTPS, performance, production
 MIPS, signing or Stable qualification.
+## Live mirror and Metalink qualification — December 4, 2026
+
+Same verified 0.6.3-dev Linux AMD64 executable, unchanged native runtime.
+Live ordered mirror transfer used immutable public GitHub raw README.md
+then LICENSE at eacec2f1df64dd907a289ea4b9079bd776834e8d. The expected
+LICENSE SHA-256 was independently derived from the local Git object.
+The wrong-content first source failed final checksum, its assembled bytes
+matched the separate README object in its own private recovery directory,
+and the second source published the exact LICENSE. No-clobber passed.
+This is intentional negative-test failover, not two equivalent mirrors.
+
+A local Metalink v4 manifest supplied the public owner LICENSE (priority 1)
+and official Go 1.26.11 source archive (priority 2), in reversed XML order.
+Offline inspection sorted by priority. Missing origin approval and
+independent digest mismatch were rejected before creating recovery state.
+With both HTTPS origins explicitly approved, the first wrong-size source
+was rejected; the second published exactly 34192889 bytes and the publisher
+SHA-256 listed above. Failed-source state was separate; no-clobber passed.
+No remote manifest service, credentials, live WebDAV, FTPS, or authenticated
+HTTPS acceptance claimed. Test payloads and private recovery directories
+were removed; no downloaded content executed. Sanitized local receipt:
+LIVE_MIRROR_METALINK_PASS.
+
+Example reproduction for reviewed public object pairs, with an independent
+digest and private destination:
+
+```sh
+gc-adm mirror --out FILE --sha256 EXPECTED_SHA256 --max-mib 1 --threads 4 \
+  --retries 0 --url APPROVED_FIRST_HTTPS_URL --url APPROVED_SECOND_HTTPS_URL
+gc-adm metalink inspect --manifest FILE.meta4 --file ENTRY
+gc-adm metalink get --manifest FILE.meta4 --file ENTRY --out FILE \
+  --sha256 EXPECTED_SHA256 --max-mib 40 --threads 4 \
+  --allow-origin https://raw.githubusercontent.com --allow-origin https://dl.google.com
+```
+
+Use only deliberately disposable test inputs for checksum/size mismatch.
+Verify independent digest and exact size; no overwrite or arbitrary
+recovery deletion. Bound live network tests; never run downloaded code.

@@ -5,12 +5,12 @@ The native Go engine uses the standard library, Linux filesystem primitives and 
 | Integration | Qualification and boundary |
 | --- | --- |
 | GoreeCloud UI | Plain text terminal interface with no color dependency; centralized terminal design qualification pending. |
-| GoreeCloud Mesh | Owner-local JSON-RPC API, legacy MCP and opt-in stateless 2026-07-28 read-only MCP subsets tested locally. Official Go SDK v1.9.0 read-only stdio accepted both 2025-11-25 and 2026-07-28; source-owned Mesh and live host acceptance pending. |
+| GoreeCloud Mesh | Owner-local JSON-RPC API, legacy MCP and opt-in stateless 2026-07-28 read-only MCP subsets tested locally. Official Go SDK v1.9.0 read-only stdio accepted both 2025-11-25 and 2026-07-28; source-owned Mesh development contract passed; production host and real MIPS acceptance pending. |
 | GoreeCloud Identity | Local OS principal plus launch-approved exact queue IDs and root control current candidate; Identity authorization required before remote access, not implemented. |
 | GoreeShield | Private state directory, redacted queue listing, no telemetry, no URL queries in persistent queues; encryption/retention integration pending. |
 | Wardveil | Transport/identity/checksum controls and recovery safeguards; no live malware scanner or Wardveil policy integration claimed. |
 | OpenCloud | Retained files and operational documentation remain governed by OpenCloud; no automatic upload or synchronization from CLI-ADM. |
-| Third-party sources | Synthetic direct HTTP(S), Basic/bearer and mirror fixtures qualified locally; live service interoperability and vault integration pending. No DRM/access-control bypass. |
+| Third-party sources | Public HTTPS, segmented recovery and representative mirror/Metalink live cases passed; Basic/bearer, WebDAV and FTPS remain locally fixture-qualified; broader live service and vault integration pending. No DRM/access-control bypass. |
 
 Keep credentials out of source, documentation, logs and queue metadata. Do not expose the downloader to untrusted remote callers.
 
@@ -35,3 +35,5 @@ Private installation tooling uses existing Go development package, Python standa
 Native hosted ARM64 qualification uses GitHub standard ubuntu-24.04-arm, pinned existing checkout, read-only permissions, no retained checkout credentials, no downloaded Go modules or production signing credentials. Native ARM64 execution and private installation fixture; no host deployment.
 
 Representative external HTTPS acceptance: GitHub raw public owner object and official Go public source archive, exact publisher SHA-256, actual four-range segmented crash recovery and corruption repair. No credentials, external writes or production queue. Other live protocols and production Mesh/MIPS unqualified. Native hosted Linux ARM64 CI passed.
+
+Live public-provider evidence now includes actual HTTPS mirror checksum failover and local Metalink cross-origin exact-size/digest failover, with explicit approval and isolated state. Remote manifest provider, authenticated HTTPS, WebDAV and FTPS remain fixture-only; no live production MIPS.

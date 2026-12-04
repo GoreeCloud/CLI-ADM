@@ -25,3 +25,5 @@ Private signed installation and disposable key rotation/rollback fixture passed.
 Native Linux ARM64 hosted acceptance is now explicitly exercised by linux-arm64 CI; keep hardware runtime status pending until the exact run passes. User-device acceptance, live providers, production signing and MIPS remain separate.
 
 Native hosted Linux ARM64 qualification and representative live HTTPS segmented recovery passed. Broader authenticated/live protocol-provider acceptance, real Mesh/MIPS, owner signing and default install remain open.
+
+Remaining live protocol acceptance: authorized authenticated HTTPS, WebDAV and anonymous/explicit FTPS providers. Public HTTPS segmented recovery and representative mirror/Metalink failover passed.

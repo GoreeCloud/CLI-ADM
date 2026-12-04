@@ -69,3 +69,5 @@ December 3: development-only private Linux installer and signed rollback/rotatio
 December 3: added native hosted Linux ARM64 qualification job (architecture assertions, race suite, native execution and reproducibility, disposable signed install/rollback). Hosted acceptance must be verified; native runtime unchanged.
 
 December 3: confirmed PR #8 native Linux ARM64 60-entry race suite, reproducible execution and signed private installation/rollback fixture, exact-head and post-merge CI passed. Representative live HTTPS owner object and official Go source archive segmented crash recovery/corruption repair passed. Documentation only; native runtime unchanged.
+
+December 4: live ordered HTTPS mirror and local Metalink v4 approved-origin failover qualification passed. Documentation only; native runtime unchanged.
