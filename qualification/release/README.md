@@ -91,3 +91,12 @@ The disposable test builds a real synthetic numeric-version native source
 in a temporary repository, signs only with fixture keys, rejects cross-channel
 use and exercises private native install/deactivate. It never uses an owner key
 or creates an official release. See INSTALL.md for prefix isolation.
+
+
+The native CI dispatcher `test_release.py EXACT_COMMIT` reads the committed
+version, preserves the historical development regression when qualifying
+numeric source, and verifies repeat-built exact Stable candidate archives,
+fixture-only signature denial/acceptance, native version, tamper refusal,
+activation/deactivation and retained reactivation. This permits future
+numeric-version CI without removing the development regression or asserting
+release readiness from fixture keys.
