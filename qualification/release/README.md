@@ -85,7 +85,7 @@ versions are refused; existing development verification is unchanged.
 The owner must separately approve the Stable signing purpose and provision
 its independent trust record. A signature authenticates bytes, not release
 readiness. Do not sign, publish or promote until mandatory acceptance gates
-have passed. The actual native version remains 0.6.3-dev.
+have passed. The candidate native version is 0.6.3; this is not an official Stable release.
 
 The disposable test builds a real synthetic numeric-version native source
 in a temporary repository, signs only with fixture keys, rejects cross-channel
