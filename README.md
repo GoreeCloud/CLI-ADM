@@ -188,3 +188,7 @@ Representative public HTTPS mirror and local Metalink v4 live transfers passed D
 Representative live authenticated HTTPS (Basic/Bearer public fictional test values) and anonymous explicit FTPS (NASA SPDF public file, independent HTTPS byte comparison and SHA-256, no-clobber) passed December 4. See qualification/live-https/. Live WebDAV and plaintext FTP remain fixture-only. No production credential, signing or Stable claim.
 
 December 4 security hardening: bounded budget directory enumeration and record reads; invalid UTF-8 FTP paths/control commands and DAV paths refused; ambiguous duplicate DAV status/collection declarations rejected. Independent read-only rclone WebDAV HTTPS fixture passed in network isolation with fictional credentials. Production OpenCloud interoperability remains unverified.
+
+## Approved product identity
+
+The founder-approved Segment Relay color and monochrome masters are maintained centrally in GoreeCloud/brand-assets; exact pinned distribution copies and separate artwork-rights notice are in [identity/](identity/README.md). Stable packages include them; no graphical launcher or APK is claimed. See the release qualification documentation for verification and remaining release gates.

@@ -24,6 +24,8 @@ STABLE_NAMESPACE = "goreecloud-cli-adm-stable-v1"
 MANIFEST = "MANIFEST.json"
 LIMIT = 128 * 1024 * 1024
 ROOT = Path(__file__).resolve().parents[2]
+IDENTITY_HASHES = {'identity/README.md': 'd3250997d77a5cad439476411a20a66dd2ad1e3038bae81a8066b5058dad5e65', 'identity/app-icon.svg': '8913c6c28f0ea03f8b5d7d3847d17d600b0297097a8fe06adde942f314267191', 'identity/monochrome.svg': '1975f8770c32d288c209dca36e37f6b94afa0f3f912cdcf7b8673a9985d9f0c4'}
+IDENTITY_EXPANDED_LIMIT = 32 * 1024 * 1024
 
 
 def namespace(channel):
@@ -88,6 +90,46 @@ def version_names(version, channel="development"):
     return [prefix + target + ".tar.gz" for target in TARGETS] + [prefix + "source.tar.gz"]
 
 
+def validate_identity(files, channel):
+    # Historical development bundles remain verifiable. Stable always
+    # requires the exact approved first-party identity and rights notice.
+    selected = {name: blob for name, blob in files.items() if name.startswith("identity/")}
+    if not selected and channel == "development":
+        return
+    if set(selected) != set(IDENTITY_HASHES) or any(digest(blob) != IDENTITY_HASHES[name] for name, blob in selected.items()):
+        raise ValueError("missing or modified approved identity")
+
+
+def verify_archive_identity(data, channel):
+    if channel != "stable":
+        return
+    # Bound decompression, inspect bytes without extraction. The installer
+    # separately validates the full archive layout and native executable.
+    with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as gz:
+        raw = gz.read(IDENTITY_EXPANDED_LIMIT + 1)
+    if len(raw) > IDENTITY_EXPANDED_LIMIT:
+        raise ValueError("expanded identity package too large")
+    found = {}
+    count = 0
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as t:
+        for m in t:
+            count += 1
+            if count > 32:
+                raise ValueError("unexpected archive member count")
+            if not m.name.startswith("identity/"):
+                continue
+            if m.name not in IDENTITY_HASHES or m.name in found or m.type != tarfile.REGTYPE or m.pax_headers or m.mode != 0o644 or m.uid or m.gid or m.mtime or not 0 < m.size <= 16384:
+                raise ValueError("unsafe identity member")
+            f = t.extractfile(m)
+            if f is None:
+                raise ValueError("missing identity member")
+            blob = f.read(16385)
+            if len(blob) != m.size:
+                raise ValueError("identity size mismatch")
+            found[m.name] = blob
+    validate_identity(found, channel)
+
+
 def build(ref, output, channel="development", expected_version=None):
     namespace(channel)
     if channel == "stable" and expected_version is None:
@@ -137,6 +179,13 @@ def build(ref, output, channel="development", expected_version=None):
                     f = root / name
                     if f.is_file():
                         notices[f"notices/{root.name}-{name}"] = (bounded(f), 0o644)
+        identity = {}
+        if (src / "identity").exists():
+            if not (src / "identity").is_dir() or {str(x.relative_to(src)) for x in (src / "identity").iterdir()} != set(IDENTITY_HASHES):
+                raise ValueError("unexpected identity source layout")
+            identity = {name: bounded(src / name, 16384) for name in IDENTITY_HASHES}
+        validate_identity(identity, channel)
+        notices.update({name: (blob, 0o644) for name, blob in identity.items()})
         manifest = {"schema": 1, "project": "GoreeCloud/CLI-ADM", "channel": channel,
                     "version": version, "source_commit": ref, "go_toolchain": toolchain, "files": {}}
         for target, name in zip(TARGETS, names):
@@ -208,6 +257,8 @@ def verify(directory, allowed_signers, principal, expected_ref, selected_target=
         data = bounded(root / name)
         if rec != {"sha256": digest(data), "bytes": len(data)}:
             raise ValueError("artifact integrity mismatch")
+        if name in names[:-1]:
+            verify_archive_identity(data, channel)
         if name == selected_name:
             selected = data
     print(f"PASS signature, expected source commit, {channel} channel and all four package hashes")
@@ -239,5 +290,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, tarfile.TarError):
+    except (OSError, ValueError, TypeError, KeyError, EOFError, subprocess.SubprocessError, tarfile.TarError):
         raise SystemExit("Release qualification failed; inspect trusted local inputs. Do not promote.")

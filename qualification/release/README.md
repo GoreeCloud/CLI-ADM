@@ -100,3 +100,7 @@ fixture-only signature denial/acceptance, native version, tamper refusal,
 activation/deactivation and retained reactivation. This permits future
 numeric-version CI without removing the development regression or asserting
 release readiness from fixture keys.
+
+## Approved package identity
+
+Stable builds require the exact founder-approved Segment Relay color and monochrome masters and rights/provenance notice in identity/. All three native archives carry these pinned bytes; Stable verification checks them even if a signed manifest correctly describes an altered archive. The private Linux installer verifies the same files, safely stages them in a private directory and rechecks retained bytes on reactivation. Historical development regression archives remain verifiable; this is not approval to deploy an old iconless package. No graphical launcher, APK, public artwork-license grant or Stable designation is implied.

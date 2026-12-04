@@ -106,3 +106,5 @@ development default and existing private development prefixes are unchanged.
 No PATH update, system install, production trust, release publication or
 automatic channel migration is performed. Qualification of this mechanism
 does not establish acceptance of any actual Stable artifact.
+
+For new Stable candidates, the installer requires the exact approved Segment Relay identity files and provenance notice, verifies their bounded archive paths and digests, and preserves them on retained reactivation. No iconless Stable archive is accepted. Historical development archives are retained for regression only, not newly approved for installation.
