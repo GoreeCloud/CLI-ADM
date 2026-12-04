@@ -73,3 +73,5 @@ December 3: confirmed PR #8 native Linux ARM64 60-entry race suite, reproducible
 December 4: live ordered HTTPS mirror and local Metalink v4 approved-origin failover qualification passed. Documentation only; native runtime unchanged.
 
 December 4: live anonymous explicit FTPS and public Basic/Bearer HTTPS interoperability passed; no native code change. PR #10 merged bfeb9f0; post-merge CI 47337030629 passed.
+
+December 4 stabilization: bounded budget enumeration, bounded lease reads, invalid UTF-8 FTP/DAV rejection and ambiguous DAV XML rejection; added three native regression entries. Independent rclone HTTPS WebDAV fixture passed. Runtime changed; requalify exact source before release.

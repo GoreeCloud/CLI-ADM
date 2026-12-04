@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 type ftpOptions struct {
@@ -31,6 +32,9 @@ func parseFTP(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "ftp" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Opaque != "" || len(u.Path) > 4096 || !strings.HasPrefix(u.Path, "/") || u.Path == "/" || strings.HasSuffix(u.Path, "/") || path.Clean(u.Path) != u.Path || strings.Contains(u.Path, "\\") {
 		return nil, errors.New("expected exact canonical ftp:// file URL without credentials, query or fragment")
+	}
+	if !utf8.ValidString(u.Path) {
+		return nil, errors.New("invalid FTP path encoding")
 	}
 	for _, c := range u.Path {
 		if c < 32 || c == 127 {
@@ -86,7 +90,7 @@ func (c *ftpControl) reply() (int, string, error) {
 	return 0, "", errors.New("FTP multiline response exceeds limit")
 }
 func (c *ftpControl) command(cmd string) (int, string, error) {
-	if len(cmd) > 8192 || strings.ContainsAny(cmd, "\r\n\x00") {
+	if len(cmd) > 8192 || !utf8.ValidString(cmd) || strings.ContainsAny(cmd, "\r\n\x00") {
 		return 0, "", errors.New("invalid FTP command")
 	}
 	if _, err := io.WriteString(c.conn, cmd+"\r\n"); err != nil {

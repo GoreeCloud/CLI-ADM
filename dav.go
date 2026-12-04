@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const davNS = "DAV:"
@@ -28,8 +29,8 @@ type davResponse struct {
 	Props []davPropstat `xml:"DAV: propstat"`
 }
 type davPropstat struct {
-	Status string     `xml:"DAV: status"`
-	Props  []davProps `xml:"DAV: prop"`
+	Statuses []string   `xml:"DAV: status"`
+	Props    []davProps `xml:"DAV: prop"`
 }
 type davProps struct {
 	Types    []davType `xml:"DAV: resourcetype"`
@@ -38,7 +39,7 @@ type davProps struct {
 	ETags    []string  `xml:"DAV: getetag"`
 }
 type davType struct {
-	Collection *struct{} `xml:"DAV: collection"`
+	Collections []struct{} `xml:"DAV: collection"`
 }
 type davItem struct {
 	URL        string `json:"url"`
@@ -49,6 +50,9 @@ type davItem struct {
 }
 
 func safeDAVPath(u *url.URL) bool {
+	if !utf8.ValidString(u.Path) {
+		return false
+	}
 	escaped := strings.ToLower(u.EscapedPath())
 	if strings.Contains(escaped, "%2f") || strings.Contains(escaped, "%5c") || strings.Contains(escaped, "%25") || strings.ContainsAny(u.Path, "\\\x00") {
 		return false
@@ -136,7 +140,10 @@ func parseDAV(r io.Reader, root *url.URL) ([]davItem, error) {
 		item := davItem{URL: u.String()}
 		typeSeen, sizeSeen, modifiedSeen, etagSeen := false, false, false, false
 		for _, ps := range res.Props {
-			status := strings.Fields(ps.Status)
+			if len(ps.Statuses) != 1 {
+				return nil, errors.New("invalid DAV property status count")
+			}
+			status := strings.Fields(ps.Statuses[0])
 			if len(status) < 2 || !strings.HasPrefix(status[0], "HTTP/") {
 				return nil, errors.New("invalid DAV property status")
 			}
@@ -159,7 +166,10 @@ func parseDAV(r io.Reader, root *url.URL) ([]davItem, error) {
 					return nil, errors.New("duplicate DAV type")
 				}
 				typeSeen = true
-				item.Collection = p.Types[0].Collection != nil
+				if len(p.Types[0].Collections) > 1 {
+					return nil, errors.New("duplicate DAV collection type")
+				}
+				item.Collection = len(p.Types[0].Collections) == 1
 			}
 			if len(p.Sizes) == 1 {
 				if sizeSeen {
