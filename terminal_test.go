@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -75,5 +77,63 @@ func TestCompactSubcommandHelp(t *testing.T) {
 				t.Fatalf("%v exceeds 40 columns: %q", args, line)
 			}
 		}
+	}
+}
+
+func TestQueueHelpDoesNotTouchState(t *testing.T) {
+	parent := t.TempDir()
+	missing := filepath.Join(parent, "missing")
+	locked := filepath.Join(parent, "locked")
+	lock, err := safeWork(locked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	corrupt := filepath.Join(parent, "corrupt")
+	if err := os.Mkdir(corrupt, 0700); err != nil {
+		t.Fatal(err)
+	}
+	bad := []byte("not queue data")
+	if err := os.WriteFile(filepath.Join(corrupt, "queue.json"), bad, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, state := range []string{"", missing, filepath.Join(missing, "nested"), locked, corrupt} {
+		for _, cmd := range []string{"add", "run", "list", "pause", "resume", "remove"} {
+			for _, flag := range []string{"-h", "--help", "-help"} {
+				args := []string{"queue"}
+				if state != "" {
+					args = append(args, "--state", state)
+				}
+				args = append(args, cmd, flag)
+				var out, logs bytes.Buffer
+				if rc := run(context.Background(), args, &out, &logs); rc != 0 || !strings.Contains(out.String()+logs.String(), "Usage:") {
+					t.Fatalf("help failed %v: %d %s", args, rc, logs.String())
+				}
+			}
+		}
+	}
+	if _, err := os.Lstat(missing); !os.IsNotExist(err) {
+		t.Fatal("help created state")
+	}
+	got, err := os.ReadFile(filepath.Join(corrupt, "queue.json"))
+	if err != nil || !bytes.Equal(got, bad) {
+		t.Fatal("help modified state")
+	}
+	if entries, err := os.ReadDir(corrupt); err != nil || len(entries) != 1 {
+		t.Fatal("help created a lock or other state")
+	}
+	// Flags after a positional operand or -- are not help switches.
+	for _, args := range [][]string{
+		{"queue", "--state", missing, "add", "--out", "--help", "--priority", "999", "https://example.invalid/file"},
+		{"queue", "--state", missing, "add", "--", "--help"},
+		{"queue", "--state", missing, "run", "--unknown"},
+	} {
+		var out, logs bytes.Buffer
+		if rc := run(context.Background(), args, &out, &logs); rc != 2 {
+			t.Fatalf("bad invocation accepted: %v", args)
+		}
+	}
+	if _, err := os.Lstat(missing); !os.IsNotExist(err) {
+		t.Fatal("invalid flag admission created state")
 	}
 }
