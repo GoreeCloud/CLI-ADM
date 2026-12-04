@@ -10,7 +10,7 @@ The native Go engine uses the standard library, Linux filesystem primitives and 
 | GoreeShield | Private state directory, redacted queue listing, no telemetry, no URL queries in persistent queues; encryption/retention integration pending. |
 | Wardveil | Transport/identity/checksum controls and recovery safeguards; no live malware scanner or Wardveil policy integration claimed. |
 | OpenCloud | Retained files and operational documentation remain governed by OpenCloud; no automatic upload or synchronization from CLI-ADM. |
-| Third-party sources | Public HTTPS, segmented recovery and representative mirror/Metalink live cases passed; Basic/bearer, WebDAV and FTPS remain locally fixture-qualified; broader live service and vault integration pending. No DRM/access-control bypass. |
+| Third-party sources | Public HTTPS, segmented recovery and representative mirror/Metalink live cases passed; Basic/bearer HTTPS and anonymous explicit FTPS also passed representative live tests; WebDAV and plaintext FTP remain fixture-qualified; broader live service and vault integration pending. No DRM/access-control bypass. |
 
 Keep credentials out of source, documentation, logs and queue metadata. Do not expose the downloader to untrusted remote callers.
 
@@ -36,4 +36,6 @@ Native hosted ARM64 qualification uses GitHub standard ubuntu-24.04-arm, pinned 
 
 Representative external HTTPS acceptance: GitHub raw public owner object and official Go public source archive, exact publisher SHA-256, actual four-range segmented crash recovery and corruption repair. No credentials, external writes or production queue. Other live protocols and production Mesh/MIPS unqualified. Native hosted Linux ARM64 CI passed.
 
-Live public-provider evidence now includes actual HTTPS mirror checksum failover and local Metalink cross-origin exact-size/digest failover, with explicit approval and isolated state. Remote manifest provider, authenticated HTTPS, WebDAV and FTPS remain fixture-only; no live production MIPS.
+Live public-provider evidence now includes actual HTTPS mirror checksum failover and local Metalink cross-origin exact-size/digest failover, with explicit approval and isolated state. Remote manifest provider, WebDAV and plaintext FTP remain unqualified live; Basic/Bearer HTTPS and anonymous explicit FTPS passed representative live cases. No live production MIPS.
+
+Live public Basic/Bearer HTTPS and anonymous explicit FTPS representative cases passed; production credentials, vault, WebDAV and plaintext FTP live acceptance remain open. No MIPS production authorization or Stable claim.

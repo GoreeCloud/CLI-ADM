@@ -40,3 +40,5 @@ Native ARM64 qualification workflow: ubuntu-24.04-arm, Linux/aarch64/Go host and
 Verified live HTTPS: small public owner file, and 34192889-byte public source archive with four range workers, forced process kill, three intact chunk reuse, one altered chunk repair, independent publisher digest and no overwrite. Native hosted ARM64 60/60 race entries and install/rollback passed PR #8; both linux and linux-arm64 required.
 
 Live mirror/Metalink acceptance: checksum mismatch, separate retained failed source, ordered failover, Metalink priority/size enforcement, origin and independent digest denial, final publisher hash and no overwrite passed. Disposable public test inputs only.
+
+Representative live anonymous explicit FTPS: 3700-byte NASA SPDF public file, validated TLS, independent HTTPS reference hash and no-clobber passed. Public Basic/Bearer HTTPS 401/200 challenge and native response digest/URL binding passed using fictional values only.

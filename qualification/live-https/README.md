@@ -103,3 +103,39 @@ gc-adm metalink get --manifest FILE.meta4 --file ENTRY --out FILE \
 Use only deliberately disposable test inputs for checksum/size mismatch.
 Verify independent digest and exact size; no overwrite or arbitrary
 recovery deletion. Bound live network tests; never run downloaded code.
+
+## Live authenticated HTTPS and anonymous explicit FTPS — December 4, 2026
+
+Verified 0.6.3-dev Linux AMD64 executable (prior artifact SHA-256
+manifest checked; native runtime unchanged on protected bfeb9f0).
+NASA SPDF documents public explicit FTPS at
+https://spdf.gsfc.nasa.gov/ftps_readme.html. The test retrieved
+ftp://spdf.gsfc.nasa.gov/pub/catalogs/00readme.txt using native
+explicit FTPS, anonymous login, a 1 MiB cap, 25-second session
+timeout and a checksum independently derived from the corresponding
+trusted HTTPS copy. Exact 3700 bytes and SHA-256
+3634434d1413107429d6db465bb255f3cd9fea347263f149d03a1854467f66c0
+matched. Repeat refused existing output; scratch payload removed.
+No insecure fallback or certificate exception. This is anonymous
+explicit FTPS acceptance, not plaintext FTP, account-authenticated
+FTP, all servers, or independently publisher-signed content.
+
+Public HTTP testing provider https://httpbin.io/ documents Basic and
+Bearer challenge endpoints. First attempted alternative httpbingo.org
+returned HTTP 402 before native client testing; no payment or bypass.
+httpbin.io returned 401 without authorization and 200 for disposable,
+fictional fixture values using an independent HTTPS reference client.
+Native exact-URL credential-file transfers for both modes matched
+the independently retrieved response bytes and SHA-256. Mismatched
+credential URL was refused. Test credential files and payloads removed;
+only sanitized pass/failure receipts retained. No real account, production
+credential store, or remote application authorization was exercised.
+
+Reproduction requires an independently reviewed, approved test provider,
+bounded output/time, exact matching credential URL and owner-only temporary
+fixture file. Do not put actual credentials in a URL or test provider.
+Do not use an arbitrary hash obtained from the same untrusted response as
+a substitute for a publisher checksum for a real download. The independent
+reference client here measures cross-client interoperability on disposable
+content. Live WebDAV, plaintext FTP, real credential management and
+production integration remain unqualified.

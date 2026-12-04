@@ -71,3 +71,5 @@ December 3: added native hosted Linux ARM64 qualification job (architecture asse
 December 3: confirmed PR #8 native Linux ARM64 60-entry race suite, reproducible execution and signed private installation/rollback fixture, exact-head and post-merge CI passed. Representative live HTTPS owner object and official Go source archive segmented crash recovery/corruption repair passed. Documentation only; native runtime unchanged.
 
 December 4: live ordered HTTPS mirror and local Metalink v4 approved-origin failover qualification passed. Documentation only; native runtime unchanged.
+
+December 4: live anonymous explicit FTPS and public Basic/Bearer HTTPS interoperability passed; no native code change. PR #10 merged bfeb9f0; post-merge CI 47337030629 passed.
