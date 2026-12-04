@@ -28,9 +28,31 @@ type result struct {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "GoreeCloud CLI Advanced Download Manager "+version)
-	fmt.Fprintln(w, "Usage: gc-adm get [options] URL... | gc-adm status OUTPUT | gc-adm ftp --help | gc-adm metalink --help | gc-adm dav --help | gc-adm mirror --help | gc-adm queue --help | gc-adm api --help | gc-adm mcp --help | gc-adm version")
-	fmt.Fprintln(w, "Run gc-adm get -help for options. HTTPS by default. No telemetry.")
+	for _, line := range []string{
+		"GoreeCloud CLI-ADM " + version,
+		"Advanced Download Manager",
+		"",
+		"Usage: gc-adm <command> [options]",
+		"",
+		"Transfer",
+		"  get       Download URLs",
+		"  ftp       FTP / FTPS",
+		"  dav       WebDAV",
+		"  mirror    Mirror downloads",
+		"  metalink  Metalink manifests",
+		"",
+		"Manage",
+		"  queue     Durable download queue",
+		"  status    Inspect download state",
+		"  api       Scoped local API",
+		"  mcp       Scoped MCP server",
+		"  version   Print version",
+		"",
+		"Run gc-adm <command> --help.",
+		"HTTPS by default. No telemetry.",
+	} {
+		fmt.Fprintln(w, line)
+	}
 }
 func outputName(raw string, allow bool) (string, error) {
 	u, err := validateURL(raw, allow)

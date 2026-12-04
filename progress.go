@@ -87,7 +87,7 @@ func observe(ctx context.Context, enabled bool, id int, w io.Writer, mu *sync.Mu
 			rate := float64(wire-last) / max(now.Sub(at).Seconds(), 0.001)
 			last, at = wire, now
 			mu.Lock()
-			fmt.Fprintln(w, progressLine(id, p, rate))
+			fmt.Fprintln(w, terminalProgress(progressLine(id, p, rate), terminalColumns(w)))
 			mu.Unlock()
 		}
 		for {
