@@ -93,3 +93,16 @@ from the reviewed checkout; it requires retained pinned prior source history.
 Native Linux ARM64 qualification is now included in the hosted linux-arm64 job, which runs the same private signed-install and rollback fixture. Check the actual successful run before claiming ARM64 acceptance. No user ARM64 host has been modified.
 
 PR #8 native hosted Linux ARM64 acceptance passed with Go 1.26.11 linux/arm64, 60 race-test entries, reproducible native executable and full private installation/rollback/rotation fixture. Exact-head run 47228887168 and post-merge run 47229236589 passed. No personal ARM64 device or production signing/default installation claim.
+
+
+## Explicit Stable install isolation (qualification mechanism)
+
+Use `--channel stable` for init, status, activate and deactivate, with
+a new private prefix. Stable activation additionally requires
+`--expected-version VERSION`, an exact reviewed source commit and an
+independently provisioned Stable-purpose signer record. Stable and development
+prefix markers are distinct; cross-channel operations are refused. The
+development default and existing private development prefixes are unchanged.
+No PATH update, system install, production trust, release publication or
+automatic channel migration is performed. Qualification of this mechanism
+does not establish acceptance of any actual Stable artifact.

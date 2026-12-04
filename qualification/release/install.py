@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit private Linux development install; no PATH or system changes."""
+"""Explicit channel-scoped private Linux install; no PATH or system changes."""
 import argparse
 from contextlib import contextmanager
 import fcntl
@@ -18,8 +18,14 @@ import tempfile
 import package as pkg
 
 MARKER = b"goreecloud-cli-adm-private-install-v1\n"
+STABLE_MARKER = b"goreecloud-cli-adm-private-stable-install-v1\n"
 RELEASE = re.compile(r"release-[0-9a-f]{40}-[0-9a-f]{64}")
 EXPANDED_LIMIT = 32 * 1024 * 1024
+
+
+def marker(channel):
+    pkg.namespace(channel)
+    return MARKER if channel == "development" else STABLE_MARKER
 
 
 def canonical(path):
@@ -45,20 +51,22 @@ def sync_dir(path):
         os.close(fd)
 
 
-def initialize(prefix):
+def initialize(prefix, channel="development"):
+    expected_marker = marker(channel)
     p = Path(prefix).absolute()
     canonical(p.parent)
     p.mkdir(mode=0o700, exist_ok=False)
-    pkg.write_new(p / "marker", MARKER)
+    pkg.write_new(p / "marker", expected_marker)
     pkg.write_new(p / "lock", b"")
     sync_dir(p)
     sync_dir(p.parent)
 
 
 @contextmanager
-def locked(prefix):
+def locked(prefix, channel="development"):
+    expected_marker = marker(channel)
     p = private_dir(prefix)
-    if pkg.bounded(p / "marker", 128) != MARKER:
+    if pkg.bounded(p / "marker", 128) != expected_marker:
         raise ValueError("unrecognized installation")
     fd = os.open(p / "lock", os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     try:
@@ -145,11 +153,11 @@ def existing_matches(p, files):
             raise ValueError("retained release changed")
 
 
-def activate(prefix, directory, allowed_signers, principal, ref, expected_current):
+def activate(prefix, directory, allowed_signers, principal, ref, expected_current, channel="development", expected_version=None):
     # Owner-only trusted ancestors are required. This is not an installer for
     # shared adversarial directories. Every activation, including rollback,
     # re-verifies the full signed bundle against current independent trust.
-    with locked(prefix) as p:
+    with locked(prefix, channel) as p:
         if current(p) != expected_current:
             raise ValueError("current release changed; inspect before activation")
         bundle = canonical(directory)
@@ -157,7 +165,7 @@ def activate(prefix, directory, allowed_signers, principal, ref, expected_curren
         if p == bundle or p in bundle.parents or bundle in p.parents or p in trust.parents:
             raise ValueError("installation, package and trust locations must be separate")
         target = local_target()
-        manifest, data = pkg.verify(bundle, trust, principal, ref, selected_target=target)
+        manifest, data = pkg.verify(bundle, trust, principal, ref, selected_target=target, channel=channel, expected_version=expected_version)
         files = package_files(data, target)
         release = "release-" + manifest["source_commit"] + "-" + pkg.digest(data)
         dest = p / release
@@ -189,16 +197,16 @@ def activate(prefix, directory, allowed_signers, principal, ref, expected_curren
         return release
 
 
-def deactivate(prefix, expected_current):
-    with locked(prefix) as p:
+def deactivate(prefix, expected_current, channel="development"):
+    with locked(prefix, channel) as p:
         if expected_current == "none" or current(p) != expected_current:
             raise ValueError("current release changed; inspect before removal")
         (p / "current").unlink()
         sync_dir(p)
 
 
-def status(prefix):
-    with locked(prefix) as p:
+def status(prefix, channel="development"):
+    with locked(prefix, channel) as p:
         return current(p)
 
 
@@ -209,20 +217,22 @@ def main():
     for name in ("init", "status", "activate", "deactivate"):
         s = sub.add_parser(name)
         s.add_argument("--prefix", required=True)
+        s.add_argument("--channel", choices=("development", "stable"), default="development")
         if name in ("activate", "deactivate"):
             s.add_argument("--expected-current", required=True)
         if name == "activate":
+            s.add_argument("--expected-version")
             for arg in ("directory", "allowed-signers", "principal", "source-ref"):
                 s.add_argument("--" + arg, required=True)
     a = parser.parse_args()
     if a.action == "init":
-        initialize(a.prefix)
+        initialize(a.prefix, a.channel)
     elif a.action == "status":
-        print(status(a.prefix))
+        print(status(a.prefix, a.channel))
     elif a.action == "deactivate":
-        deactivate(a.prefix, a.expected_current)
+        deactivate(a.prefix, a.expected_current, a.channel)
     else:
-        print(activate(a.prefix, a.directory, a.allowed_signers, a.principal, a.source_ref, a.expected_current))
+        print(activate(a.prefix, a.directory, a.allowed_signers, a.principal, a.source_ref, a.expected_current, a.channel, a.expected_version))
 
 
 if __name__ == "__main__":
