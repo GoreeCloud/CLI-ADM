@@ -106,3 +106,24 @@ release readiness from fixture keys.
 Stable builds require the exact founder-approved Segment Relay color and monochrome masters and rights/provenance notice in identity/. All three native archives carry these pinned bytes; Stable verification checks them even if a signed manifest correctly describes an altered archive. The private Linux installer verifies the same files, safely stages them in a private directory and rechecks retained bytes on reactivation. Historical development regression archives remain verifiable; this is not approval to deploy an old iconless package. No graphical launcher, APK, public artwork-license grant or Stable designation is implied.
 
 All new private activations, including development and rollback, require exact approved identity bytes in every native archive. Development archival signature/hash verification is deliberately separate and may succeed for historical iconless releases; that result never grants activation. Regression installation tests build fresh, explicitly synthetic committed sources with the approved identity, use disposable signers, and verify denial of legacy iconless and re-signed altered nonlocal archives. Existing installations are not stopped or changed automatically.
+
+## Current 0.6.3 release scope — December 4, 2026
+
+The founder deferred formal MIPS integration acceptance to the next
+incremental Stable release only. Existing local security, privacy,
+identity, reliability and operational acceptance remain mandatory.
+The existing owner signing identity has been approved for the separate
+Stable purpose; independent public trust is prepared and historical
+development signatures are refused. The exact approved Segment Relay
+masters may be distributed by GoreeCloud with official CLI-ADM releases
+under the asset-specific authorization in GoreeCloud/brand-assets PR 54.
+No general public artwork license or trademark grant is implied.
+
+Candidate d1b7127 passed Linux AMD64/ARM64 hosted CI and 67 native Linux
+race and physical Android ARM64 regression entries. Fixture-signed private
+installed workflows passed; sustained owner-signed operational acceptance
+remains outstanding. See qualification/webdav/README.md for the live
+authenticated discovery result and remaining retrieval/provider limitation.
+Final security/privacy/rights review, protected-source requalification,
+owner Stable signature, final installation and publication remain open.
+No Stable release or Anchor designation is claimed.

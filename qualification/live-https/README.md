@@ -139,3 +139,14 @@ a substitute for a publisher checksum for a real download. The independent
 reference client here measures cross-client interoperability on disposable
 content. Live WebDAV, plaintext FTP, real credential management and
 production integration remain unqualified.
+
+## Live anonymous plaintext FTP — December 4, 2026
+
+Candidate 4c58ee60741d0545a513e1bf52cd521e16a35a09, Linux AMD64.
+Public FreeBSD README retrieved via native anonymous FTP with explicit
+plaintext opt-in, 1 MiB cap and 25-second timeout. Independent HTTPS
+reference at https://download.freebsd.org/ftp/README.TXT matched
+ftp://ftp.freebsd.org/pub/FreeBSD/README.TXT, 4259 bytes, SHA-256
+2801d0c54a5b8726718e0fae1f9a89096c172c5bbaa90da2d312e1946b988563.
+No-clobber passed. Plaintext is not authenticated transport; no sensitive
+data or credentials, no automatic downgrade, no broader FTP claim.
