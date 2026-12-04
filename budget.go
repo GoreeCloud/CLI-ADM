@@ -81,7 +81,7 @@ func initBudget(dir string, entries []os.DirEntry) error {
 		return errors.New("unrecognized budget directory")
 	}
 	defer f.Close()
-	b, err := io.ReadAll(f)
+	b, err := io.ReadAll(io.LimitReader(f, 257))
 	if err != nil || string(b) != budgetText {
 		return errors.New("invalid budget marker")
 	}
@@ -113,15 +113,17 @@ func reserveDiskWithCheck(ctx context.Context, dir, destination string, capBytes
 	if err != nil || st.Sys().(*syscall.Stat_t).Dev != parent.Sys().(*syscall.Stat_t).Dev {
 		return nil, errors.New("budget and transfer must be on the same filesystem")
 	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	if err := initBudget(dir, entries); err != nil {
+	// Read at most one entry beyond the admission limit from the locked
+	// directory descriptor, rather than allocating for arbitrary entries.
+	entries, err := lock.ReadDir(4097)
+	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
 	if len(entries) > 4096 {
 		return nil, errors.New("budget record limit reached")
+	}
+	if err := initBudget(dir, entries); err != nil {
+		return nil, err
 	}
 	var active int64
 	for _, entry := range entries {
@@ -150,12 +152,12 @@ func reserveDiskWithCheck(ctx context.Context, dir, destination string, capBytes
 			f.Close()
 			return nil, errors.New("budget record lock failed")
 		}
-		b, err := io.ReadAll(f)
+		b, err := io.ReadAll(io.LimitReader(f, 257))
 		f.Close()
 		var rec struct {
 			Bytes int64 `json:"bytes"`
 		}
-		if err != nil || decodeStrict(b, &rec) != nil || rec.Bytes < 1 || rec.Bytes > 129<<30 || active > 1<<62-rec.Bytes {
+		if err != nil || len(b) > 256 || decodeStrict(b, &rec) != nil || rec.Bytes < 1 || rec.Bytes > 129<<30 || active > 1<<62-rec.Bytes {
 			return nil, errors.New("invalid active disk reservation")
 		}
 		active += rec.Bytes

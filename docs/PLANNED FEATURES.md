@@ -29,3 +29,5 @@ Native hosted Linux ARM64 qualification and representative live HTTPS segmented 
 Remaining live protocol acceptance: authorized authenticated HTTPS, WebDAV and anonymous/explicit FTPS providers. Public HTTPS segmented recovery and representative mirror/Metalink failover passed.
 
 Remaining live provider acceptance: scoped WebDAV, plaintext anonymous FTP if retained in first Stable scope; real credential management and applicable MIPS. Live public Basic/Bearer HTTPS and explicit FTPS now passed.
+
+Independent WebDAV server interoperability passed in isolation; live OpenCloud and remaining applicable production gates remain open. No new feature expansion.

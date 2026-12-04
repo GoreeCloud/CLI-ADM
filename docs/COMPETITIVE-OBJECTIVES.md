@@ -28,3 +28,5 @@ Measured representative live segmented interruption/recovery and corruption repa
 Representative public mirror and Metalink failover now measured against independent checksums, origin scope and size enforcement; no throughput or competitor parity claim.
 
 Measured representative external HTTPS authentication and anonymous explicit FTPS acceptance; no broad provider, throughput or competitor parity claim.
+
+Measured independent WebDAV server interoperability and bounded malformed-input refusal; no broad provider parity claim.

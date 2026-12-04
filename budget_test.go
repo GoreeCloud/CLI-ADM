@@ -160,3 +160,27 @@ func TestBudgetRequiresBoundedEngine(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBudgetRejectsOverLimitBeforeCleanup(t *testing.T) {
+	b, d := budgetFixture(t)
+	if err := os.WriteFile(filepath.Join(b, budgetMarker), []byte(budgetText), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 4096; i++ {
+		if err := os.WriteFile(filepath.Join(b, fmt.Sprintf("lease-%d", i)), []byte("{}"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(string, int64) error { t.Fatal("space check reached"); return nil }
+	l, err := reserveDiskWithCheck(context.Background(), b, d, 1<<20, check)
+	if l != nil {
+		l.Close()
+	}
+	if err == nil || !strings.Contains(err.Error(), "record limit") {
+		t.Fatal("oversized directory admitted", err)
+	}
+	entries, err := os.ReadDir(b)
+	if err != nil || len(entries) != 4097 {
+		t.Fatal("unexpected mutation", len(entries), err)
+	}
+}

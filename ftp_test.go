@@ -285,3 +285,18 @@ func TestFTPInputAndPassiveValidation(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+func TestFTPInvalidUTF8Refused(t *testing.T) {
+	for _, raw := range []string{"ftp://example.org/%FFfile", "ftp://example.org/%C0%AF", "ftp://example.org/%ED%A0%80"} {
+		if _, err := parseFTP(raw); err == nil {
+			t.Fatal("invalid FTP encoding accepted")
+		}
+	}
+	if _, err := parseFTP("ftp://example.org/caf%C3%A9"); err != nil {
+		t.Fatal(err)
+	}
+	c := ftpControl{}
+	if _, _, err := c.command("RETR /\xfffile"); err == nil {
+		t.Fatal("invalid command accepted")
+	}
+}

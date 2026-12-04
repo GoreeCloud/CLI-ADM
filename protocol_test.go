@@ -222,3 +222,22 @@ func TestMetalinkManifestTransferFailover(t *testing.T) {
 		t.Fatal("invalid file")
 	}
 }
+
+func TestDAVAmbiguousPropertiesRefused(t *testing.T) {
+	root, err := davRoot("https://example.org/files/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		"<D:status>HTTP/1.1 200 OK</D:status><D:status>HTTP/1.1 404 Missing</D:status><D:prop><D:resourcetype/></D:prop>",
+		"<D:status>HTTP/1.1 200 OK</D:status><D:prop><D:resourcetype><D:collection/><D:collection/></D:resourcetype></D:prop>",
+	} {
+		xml := "<D:multistatus xmlns:D=\"DAV:\"><D:response><D:href>/files/child</D:href><D:propstat>" + bad + "</D:propstat></D:response></D:multistatus>"
+		if _, err := parseDAV(strings.NewReader(xml), root); err == nil {
+			t.Fatal("ambiguous DAV properties accepted")
+		}
+	}
+	if _, err := davRoot("https://example.org/%FF/"); err == nil {
+		t.Fatal("invalid UTF8 DAV root accepted")
+	}
+}

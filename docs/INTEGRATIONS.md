@@ -39,3 +39,5 @@ Representative external HTTPS acceptance: GitHub raw public owner object and off
 Live public-provider evidence now includes actual HTTPS mirror checksum failover and local Metalink cross-origin exact-size/digest failover, with explicit approval and isolated state. Remote manifest provider, WebDAV and plaintext FTP remain unqualified live; Basic/Bearer HTTPS and anonymous explicit FTPS passed representative live cases. No live production MIPS.
 
 Live public Basic/Bearer HTTPS and anonymous explicit FTPS representative cases passed; production credentials, vault, WebDAV and plaintext FTP live acceptance remain open. No MIPS production authorization or Stable claim.
+
+Independent WebDAV server qualification uses existing rclone 1.76.0 only in isolated test environment; not a dependency, production endpoint or imported code. Read-only HTTPS Basic and exact direct-child scope/file GET verified.
