@@ -132,7 +132,7 @@ def package_files(data, target, channel="development"):
             files[name] = blob
     if not {"gc-adm", "README.md", "LICENSE", "notices/Go-LICENSE", "notices/Go-PATENTS"} <= files.keys():
         raise ValueError("required package members missing")
-    pkg.validate_identity(files, channel)
+    pkg.validate_identity(files, channel, required=True)
     binary = files["gc-adm"]
     expected = {"linux-amd64": 62, "linux-arm64": 183}[target]
     if len(binary) < 64 or binary[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", binary, 18)[0] != expected:
@@ -173,7 +173,7 @@ def activate(prefix, directory, allowed_signers, principal, ref, expected_curren
         if p == bundle or p in bundle.parents or bundle in p.parents or p in trust.parents:
             raise ValueError("installation, package and trust locations must be separate")
         target = local_target()
-        manifest, data = pkg.verify(bundle, trust, principal, ref, selected_target=target, channel=channel, expected_version=expected_version)
+        manifest, data = pkg.verify(bundle, trust, principal, ref, selected_target=target, channel=channel, expected_version=expected_version, require_identity=True)
         files = package_files(data, target, channel)
         release = "release-" + manifest["source_commit"] + "-" + pkg.digest(data)
         dest = p / release

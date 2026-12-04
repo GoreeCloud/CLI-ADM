@@ -90,18 +90,19 @@ def version_names(version, channel="development"):
     return [prefix + target + ".tar.gz" for target in TARGETS] + [prefix + "source.tar.gz"]
 
 
-def validate_identity(files, channel):
-    # Historical development bundles remain verifiable. Stable always
-    # requires the exact approved first-party identity and rights notice.
+def validate_identity(files, channel, *, required=False):
+    # Historical development bundles remain verifiable for archival use.
+    # Every activation and all Stable verification require exact identity.
+    namespace(channel)
     selected = {name: blob for name, blob in files.items() if name.startswith("identity/")}
-    if not selected and channel == "development":
+    if not selected and channel == "development" and not required:
         return
     if set(selected) != set(IDENTITY_HASHES) or any(digest(blob) != IDENTITY_HASHES[name] for name, blob in selected.items()):
         raise ValueError("missing or modified approved identity")
 
 
-def verify_archive_identity(data, channel):
-    if channel != "stable":
+def verify_archive_identity(data, channel, *, required=False):
+    if channel != "stable" and not required:
         return
     # Bound decompression, inspect bytes without extraction. The installer
     # separately validates the full archive layout and native executable.
@@ -127,7 +128,7 @@ def verify_archive_identity(data, channel):
             if len(blob) != m.size:
                 raise ValueError("identity size mismatch")
             found[m.name] = blob
-    validate_identity(found, channel)
+    validate_identity(found, channel, required=required)
 
 
 def build(ref, output, channel="development", expected_version=None):
@@ -204,7 +205,7 @@ def build(ref, output, channel="development", expected_version=None):
     print(f"UNSIGNED {channel} packages built; detached owner signature required")
 
 
-def verify(directory, allowed_signers, principal, expected_ref, selected_target=None, channel="development", expected_version=None):
+def verify(directory, allowed_signers, principal, expected_ref, selected_target=None, channel="development", expected_version=None, *, require_identity=False):
     purpose = namespace(channel)
     if channel == "stable" and expected_version is None:
         raise ValueError("explicit expected Stable version required")
@@ -258,10 +259,12 @@ def verify(directory, allowed_signers, principal, expected_ref, selected_target=
         if rec != {"sha256": digest(data), "bytes": len(data)}:
             raise ValueError("artifact integrity mismatch")
         if name in names[:-1]:
-            verify_archive_identity(data, channel)
+            verify_archive_identity(data, channel, required=require_identity)
         if name == selected_name:
             selected = data
     print(f"PASS signature, expected source commit, {channel} channel and all four package hashes")
+    if channel == "development" and not require_identity:
+        print("Development archival verification only; installation requires approved identity.")
     return obj, selected
 
 

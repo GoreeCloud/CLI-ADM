@@ -33,3 +33,5 @@ Release verification requires an independently provisioned trusted SSH allowed-s
 Private install requires independently approved trust, exact source and current-release ID; reuses verified archive bytes, bounded allowlisted paths and private staging, lock and atomic pointer. Retained release tampering is refused. Trust removal prevents reactivation under removed signer, not execution of already active code. No hostile shared-directory or power-loss claim.
 
 Budget admission now enumerates at most 4097 entries under the existing lock and refuses over-limit directories before lease cleanup; record reads bounded to 257 bytes. FTP invalid UTF-8 (including raw Telnet IAC) and DAV invalid UTF-8 rejected. DAV rejects duplicate status/collection properties. These are scoped parser/resource-hardening changes, not an exhaustive security audit.
+
+Every new private activation requires the exact approved identity in every native archive, including development and rollback. Historical development verification authenticates retained bytes only and does not confer installation eligibility. Existing installations are not automatically stopped or altered.

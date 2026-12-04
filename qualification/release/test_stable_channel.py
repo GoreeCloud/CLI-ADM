@@ -33,7 +33,7 @@ def exercise(d, dev, dev_ref, key, dev_trust, rejected, sign):
     p.write_bytes((pkg.ROOT / "qualification/release/package.py").read_bytes())
     # Exact approved assets are part of the synthetic source too; historical
     # development source and its signed package stay untouched.
-    (src / "identity").mkdir()
+    (src / "identity").mkdir(exist_ok=True)
     for name in pkg.IDENTITY_HASHES:
         (src / name).write_bytes((pkg.ROOT / name).read_bytes())
     main = src / "main.go"
