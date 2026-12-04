@@ -23,3 +23,5 @@ Remaining release gates: owner-managed production signing identity with independ
 Private signed installation and disposable key rotation/rollback fixture passed. Remaining: actual owner identity and trust distribution/recovery, default installation acceptance, native ARM64, power-loss recovery, production Mesh/MIPS and Stable gates.
 
 Native Linux ARM64 hosted acceptance is now explicitly exercised by linux-arm64 CI; keep hardware runtime status pending until the exact run passes. User-device acceptance, live providers, production signing and MIPS remain separate.
+
+Native hosted Linux ARM64 qualification and representative live HTTPS segmented recovery passed. Broader authenticated/live protocol-provider acceptance, real Mesh/MIPS, owner signing and default install remain open.

@@ -91,3 +91,5 @@ Run python3 -B qualification/release/test_package.py FULL_REVIEWED_COMMIT
 from the reviewed checkout; it requires retained pinned prior source history.
 
 Native Linux ARM64 qualification is now included in the hosted linux-arm64 job, which runs the same private signed-install and rollback fixture. Check the actual successful run before claiming ARM64 acceptance. No user ARM64 host has been modified.
+
+PR #8 native hosted Linux ARM64 acceptance passed with Go 1.26.11 linux/arm64, 60 race-test entries, reproducible native executable and full private installation/rollback/rotation fixture. Exact-head run 47228887168 and post-merge run 47229236589 passed. No personal ARM64 device or production signing/default installation claim.

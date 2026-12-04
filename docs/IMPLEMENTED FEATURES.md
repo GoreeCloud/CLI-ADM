@@ -36,3 +36,5 @@ Development packaging: fixed Linux AMD64/ARM64 and Android ARM64 archives, exact
 Private signed install fixture: exact verified bytes, bounded archive member/architecture checks, owner-only prefix, lock, expected-current compare-and-swap, retained release integrity, explicit reverified rollback, signer withdrawal refusal and deactivation. Linux AMD64 local pass; no installed production version.
 
 Native ARM64 qualification workflow: ubuntu-24.04-arm, Linux/aarch64/Go host and target assertions, dependency-free build, race tests, native executable/version and reproducibility, integrated disposable package/installation fixture. Hosted status read live.
+
+Verified live HTTPS: small public owner file, and 34192889-byte public source archive with four range workers, forced process kill, three intact chunk reuse, one altered chunk repair, independent publisher digest and no overwrite. Native hosted ARM64 60/60 race entries and install/rollback passed PR #8; both linux and linux-arm64 required.

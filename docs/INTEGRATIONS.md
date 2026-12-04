@@ -33,3 +33,5 @@ Mesh development milestone: [Mesh PR #131](https://github.com/GoreeCloud/mesh/pu
 Private installation tooling uses existing Go development package, Python standard library, Linux filesystem/lock and OpenSSH signature verifier. No runtime dependencies or remote integration. Proposed owner signing trust lifecycle documented, not provisioned.
 
 Native hosted ARM64 qualification uses GitHub standard ubuntu-24.04-arm, pinned existing checkout, read-only permissions, no retained checkout credentials, no downloaded Go modules or production signing credentials. Native ARM64 execution and private installation fixture; no host deployment.
+
+Representative external HTTPS acceptance: GitHub raw public owner object and official Go public source archive, exact publisher SHA-256, actual four-range segmented crash recovery and corruption repair. No credentials, external writes or production queue. Other live protocols and production Mesh/MIPS unqualified. Native hosted Linux ARM64 CI passed.
