@@ -255,14 +255,14 @@ func discoverDAV(ctx context.Context, client *http.Client, raw string, cred *cre
 }
 func runDAV(ctx context.Context, args []string, out, logs io.Writer) int {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
-		fmt.Fprintln(out, "Usage: gc-adm dav list [--credential-file FILE] HTTPS_COLLECTION_URL")
+		helpLine(out, "Usage: gc-adm dav list [--credential-file FILE] HTTPS_COLLECTION_URL")
 		return 0
 	}
 	if args[0] != "list" {
 		return 2
 	}
 	fs := flag.NewFlagSet("dav list", flag.ContinueOnError)
-	fs.SetOutput(logs)
+	compactFlagHelp(fs, logs)
 	cf := fs.String("credential-file", "", "owner-only exact collection credential JSON")
 	if err := fs.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

@@ -179,7 +179,7 @@ func approvedOrigins(raws []string, origins []string) error {
 }
 func runMetalink(ctx context.Context, args []string, out, logs io.Writer) int {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
-		fmt.Fprintln(out, "Usage: gc-adm metalink inspect --manifest FILE --file NAME | gc-adm metalink get --manifest FILE --file NAME --out PATH --sha256 HEX --max-mib N --allow-origin HTTPS_ORIGIN")
+		helpLine(out, "Usage: gc-adm metalink inspect --manifest FILE --file NAME | gc-adm metalink get --manifest FILE --file NAME --out PATH --sha256 HEX --max-mib N --allow-origin HTTPS_ORIGIN")
 		return 0
 	}
 	mode := args[0]
@@ -187,7 +187,7 @@ func runMetalink(ctx context.Context, args []string, out, logs io.Writer) int {
 		return 2
 	}
 	fs := flag.NewFlagSet("metalink "+mode, flag.ContinueOnError)
-	fs.SetOutput(logs)
+	compactFlagHelp(fs, logs)
 	manifest := fs.String("manifest", "", "local Metalink v4 XML")
 	name := fs.String("file", "", "exact file entry name")
 	dest := fs.String("out", "", "explicit destination")

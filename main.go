@@ -99,7 +99,7 @@ func loadList(p string) ([]string, error) {
 }
 func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("get", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	compactFlagHelp(fs, stderr)
 	threads := fs.Int("threads", 8, "concurrent range workers per download (1–32)")
 	jobs := fs.Int("jobs", 2, "concurrent files (1–16)")
 	autoChunk := fs.Bool("auto-chunk", false, "select deterministic segment size from remote file size")

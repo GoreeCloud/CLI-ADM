@@ -313,14 +313,14 @@ func ftpDownload(ctx context.Context, raw, out string, o ftpOptions) (string, er
 }
 func runFTP(ctx context.Context, args []string, out, logs io.Writer) int {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
-		fmt.Fprintln(out, "Usage: gc-adm ftp get --out FILE --sha256 HEX --max-mib N [--allow-plaintext] [--budget-dir DIR] ftp://HOST/PATH")
+		helpLine(out, "Usage: gc-adm ftp get --out FILE --sha256 HEX --max-mib N [--allow-plaintext] [--budget-dir DIR] ftp://HOST/PATH")
 		return 0
 	}
 	if args[0] != "get" {
 		return 2
 	}
 	fs := flag.NewFlagSet("ftp get", flag.ContinueOnError)
-	fs.SetOutput(logs)
+	compactFlagHelp(fs, logs)
 	dest := fs.String("out", "", "explicit output path")
 	sha := fs.String("sha256", "", "trusted expected SHA-256")
 	maxMiB := fs.Int64("max-mib", 0, "required maximum size (1-65536 MiB)")

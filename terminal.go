@@ -1,6 +1,12 @@
 package main
 
-import "strings"
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"io"
+	"strings"
+)
 
 // Only human progress is wrapped. Preserve the complete text, including
 // exact byte counts and units; never truncate or alter machine stdout.
@@ -24,4 +30,38 @@ func terminalProgress(line string, columns int) string {
 		used += len(word)
 	}
 	return result.String()
+}
+
+// Help is deliberately readable even when redirected. Use at most 40
+// columns, preserving whole option names, descriptions and default values.
+// Do not wrap machine records or arbitrary diagnostic messages.
+func helpLine(w io.Writer, line string) {
+	trimmed := strings.TrimLeft(line, " \t")
+	indent := ""
+	if trimmed != line {
+		indent = "  "
+	}
+	if trimmed == "" {
+		fmt.Fprintln(w)
+		return
+	}
+	wrapped := terminalProgress(trimmed, 40-len(indent))
+	for _, row := range strings.Split(wrapped, "\n") {
+		fmt.Fprintln(w, indent+row)
+	}
+}
+
+func compactFlagHelp(fs *flag.FlagSet, w io.Writer) {
+	fs.SetOutput(w)
+	fs.Usage = func() {
+		helpLine(w, "Usage: gc-adm "+fs.Name()+" [options]")
+		original := fs.Output()
+		var defaults bytes.Buffer
+		fs.SetOutput(&defaults)
+		fs.PrintDefaults()
+		fs.SetOutput(original)
+		for _, row := range strings.Split(strings.TrimSuffix(defaults.String(), "\n"), "\n") {
+			helpLine(w, row)
+		}
+	}
 }

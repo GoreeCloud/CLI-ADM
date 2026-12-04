@@ -336,7 +336,7 @@ func runScoped(ctx context.Context, args []string, mcp bool, in io.Reader, out, 
 		name = "mcp"
 	}
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	fs.SetOutput(logs)
+	compactFlagHelp(fs, logs)
 	state := fs.String("state", "", "existing private queue directory")
 	root := fs.String("root", "", "explicit existing destination root")
 	modern := fs.Bool("modern-readonly", false, "opt in to restricted stateless MCP 2026-07-28 read-only profile")

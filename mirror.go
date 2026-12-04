@@ -110,7 +110,7 @@ func (e *engine) mirrors(ctx context.Context, raws []string, out string, report 
 }
 func runMirror(ctx context.Context, args []string, out, logs io.Writer) int {
 	fs := flag.NewFlagSet("mirror", flag.ContinueOnError)
-	fs.SetOutput(logs)
+	compactFlagHelp(fs, logs)
 	dest := fs.String("out", "", "explicit destination file")
 	sha := fs.String("sha256", "", "trusted expected SHA-256 (required)")
 	budget := fs.String("budget-dir", "", "existing private shared disk budget directory")
